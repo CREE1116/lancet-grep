@@ -85,7 +85,7 @@ jobs:
             TAG="${{ inputs.tag }}"
           fi
           mkdir -p dist artifacts
-          cp "target/${{ matrix.target }}/release/lancet-grep" dist/lancet
+          cp "target/${{ matrix.target }}/release/lancet-grep" dist/lancet-grep
           strip dist/lancet-grep || true
           cp README.md LICENSE-MIT LICENSE-APACHE dist/
           tar -czf "artifacts/lancet-grep-${TAG}-${{ matrix.target }}.tar.gz" -C dist .
@@ -152,6 +152,21 @@ jobs:
             dist/lancet-grep-*
             dist/SHA256SUMS.txt
 
+      # Homebrew installs from Formula/lancet-grep.rb on main; point it at the new archives.
+      - name: Update the Homebrew formula on main
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          git fetch -q origin main
+          git checkout -q -B main origin/main
+          python3 scripts/update_formula.py "$GITHUB_REF_NAME" dist/SHA256SUMS.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/lancet-grep.rb
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -q -m "chore(formula): lancet-grep ${GITHUB_REF_NAME#v}"
+          git pull -q --rebase origin main
+          git push -q origin main
+
   # crates.io Trusted Publishing (no stored token): the crate's settings on
   # crates.io trust CREE1116/lancet-grep's release.yml.
   crates:
@@ -163,8 +178,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      # A version already on crates.io (the first was published by hand) is skipped.
+      - id: check
+        run: |
+          v=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')
+          if curl -fsS -A lancet-grep-release "https://crates.io/api/v1/crates/lancet-grep/$v" >/dev/null 2>&1; then
+            echo "lancet-grep $v is already on crates.io"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: rust-lang/crates-io-auth-action@v1
+        if: steps.check.outputs.skip != 'true'
         id: auth
       - run: cargo publish
+        if: steps.check.outputs.skip != 'true'
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}

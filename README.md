@@ -30,8 +30,13 @@ Output matches ripgrep's line for line, with one exception ripgrep has itself: i
 ## Install
 
 ```bash
-cargo install lancet-grep
+curl -fsSL https://raw.githubusercontent.com/CREE1116/lancet-grep/main/install.sh | sh     # macOS / Linux
+irm https://raw.githubusercontent.com/CREE1116/lancet-grep/main/install.ps1 | iex         # Windows
+brew tap CREE1116/lancet-grep https://github.com/CREE1116/lancet-grep && brew install lancet-grep   # Homebrew
+cargo install lancet-grep                                                                  # from source
 ```
+
+The scripts download a prebuilt binary, check it against the release's SHA256SUMS, and install it to `~/.local/bin` (`%LOCALAPPDATA%\lancet-grep\bin` on Windows).
 
 ## Use it as `rg`
 
