@@ -638,9 +638,9 @@ dependencies = [
 
 [[package]]
 name = "lancet"
-version = "0.2.15"
+version = "0.2.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d6b41a67029e3c13757081f7e1b796f59a808a1714d560cd7a49719c2cdeff19"
+checksum = "8af274e7ab3cb30aa143988baf8f47079a56e08ea73be4b10661c17a16181274"
 dependencies = [
  "anyhow",
  "calamine",
@@ -669,7 +669,7 @@ dependencies = [
 
 [[package]]
 name = "lancet-grep"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "lancet",
  "tempfile",
