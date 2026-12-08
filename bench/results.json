@@ -1,7 +1,7 @@
 {
-  "machine": "GitHub Actions `ubuntu-latest`, AMD EPYC 7763 64-Core Processor, 4 threads, Linux 7.0.0-1020-azure",
+  "machine": "GitHub Actions `ubuntu-latest`, INTEL(R) XEON(R) PLATINUM 8573C, 4 threads, Linux 7.0.0-1020-azure",
   "versions": {
-    "lancet-grep": "lancet-grep 0.1.0 (lancet 0.2.15)",
+    "lancet-grep": "lancet-grep 0.1.1 (lancet 0.2.18)",
     "ripgrep": "ripgrep 16.0.0 (rev 669cb4c755)",
     "xgrep": "xg 0.9.0",
     "ugrep": "ugrep 7.5.0 x86_64-pc-linux-gnu +avx2; -P:pcre2jit; -z:zlib,bzip2,lzma,lz4,zstd,brotli,7z,tar/pax/cpio/zip",
@@ -14,42 +14,42 @@
       "commit": "5.1",
       "index": {
         "lancet-grep": {
-          "seconds": 0.31,
+          "seconds": 0.48,
           "bytes": 8787735
         },
         "xgrep": {
-          "seconds": 0.29,
+          "seconds": 0.46,
           "bytes": 25468540
         }
       },
       "search": {
         "rare literal": {
-          "lancet-grep": 225.4,
-          "ripgrep": 54.3,
-          "xgrep": 11.1,
-          "ugrep": 91.1,
-          "git grep": 39.9
+          "lancet-grep": 5.8,
+          "ripgrep": 30.2,
+          "xgrep": 6.5,
+          "ugrep": 52.8,
+          "git grep": 28.4
         },
         "common word": {
-          "lancet-grep": 231.2,
-          "ripgrep": 61.0,
-          "xgrep": 26.0,
-          "ugrep": 87.8,
-          "git grep": 48.4
+          "lancet-grep": 12.5,
+          "ripgrep": 34.9,
+          "xgrep": 17.1,
+          "ugrep": 51.7,
+          "git grep": 34.6
         },
         "regex with literal": {
-          "lancet-grep": 218.5,
-          "ripgrep": 54.2,
-          "xgrep": 12.2,
-          "ugrep": 93.3,
-          "git grep": 1887.1
+          "lancet-grep": 6.5,
+          "ripgrep": 31.2,
+          "xgrep": 7.0,
+          "ugrep": 52.0,
+          "git grep": 1338.4
         },
         "regex, no literal": {
-          "lancet-grep": 57.8,
-          "ripgrep": 70.0,
-          "xgrep": 58.5,
-          "ugrep": 89.8,
-          "git grep": 258.2
+          "lancet-grep": 36.7,
+          "ripgrep": 39.2,
+          "xgrep": 40.7,
+          "ugrep": 52.5,
+          "git grep": 190.0
         }
       },
       "matches": {
@@ -110,42 +110,42 @@
       "commit": "v1.31.0",
       "index": {
         "lancet-grep": {
-          "seconds": 1.43,
-          "bytes": 41882090
+          "seconds": 1.41,
+          "bytes": 44816371
         },
         "xgrep": {
-          "seconds": 1.24,
+          "seconds": 1.72,
           "bytes": 115827418
         }
       },
       "search": {
         "rare literal": {
-          "lancet-grep": 138.2,
-          "ripgrep": 138.6,
-          "xgrep": 32.1,
-          "ugrep": 292.8,
-          "git grep": 174.0
+          "lancet-grep": 20.2,
+          "ripgrep": 85.3,
+          "xgrep": 16.7,
+          "ugrep": 194.8,
+          "git grep": 152.9
         },
         "common word": {
-          "lancet-grep": 261.1,
-          "ripgrep": 208.1,
-          "xgrep": 144.2,
-          "ugrep": 273.5,
-          "git grep": 264.8
+          "lancet-grep": 109.1,
+          "ripgrep": 154.6,
+          "xgrep": 104.1,
+          "ugrep": 177.9,
+          "git grep": 209.9
         },
         "regex with literal": {
-          "lancet-grep": 130.3,
-          "ripgrep": 139.5,
-          "xgrep": 39.9,
-          "ugrep": 304.5,
-          "git grep": 13051.4
+          "lancet-grep": 17.6,
+          "ripgrep": 85.2,
+          "xgrep": 18.5,
+          "ugrep": 192.7,
+          "git grep": 9156.8
         },
         "regex, no literal": {
-          "lancet-grep": 265.8,
-          "ripgrep": 225.8,
-          "xgrep": 252.6,
-          "ugrep": 304.8,
-          "git grep": 1526.3
+          "lancet-grep": 172.6,
+          "ripgrep": 168.7,
+          "xgrep": 181.4,
+          "ugrep": 189.2,
+          "git grep": 1113.3
         }
       },
       "matches": {
@@ -206,42 +206,42 @@
       "commit": "v6.12",
       "index": {
         "lancet-grep": {
-          "seconds": 7.64,
+          "seconds": 6.57,
           "bytes": 195056875
         },
         "xgrep": {
-          "seconds": 6.79,
+          "seconds": 8.65,
           "bytes": 567224239
         }
       },
       "search": {
         "rare literal": {
-          "lancet-grep": 76.3,
-          "ripgrep": 340.6,
-          "xgrep": 71.0,
-          "ugrep": 1004.5,
-          "git grep": 421.9
+          "lancet-grep": 47.9,
+          "ripgrep": 249.3,
+          "xgrep": 44.4,
+          "ugrep": 648.0,
+          "git grep": 309.4
         },
         "common word": {
-          "lancet-grep": 550.1,
-          "ripgrep": 589.6,
-          "xgrep": 403.2,
-          "ugrep": 977.9,
-          "git grep": 749.1
+          "lancet-grep": 332.4,
+          "ripgrep": 455.2,
+          "xgrep": 283.7,
+          "ugrep": 600.8,
+          "git grep": 570.4
         },
         "regex with literal": {
-          "lancet-grep": 156.2,
-          "ripgrep": 385.5,
-          "xgrep": 156.6,
-          "ugrep": 932.0,
-          "git grep": 123245.6
+          "lancet-grep": 111.8,
+          "ripgrep": 270.2,
+          "xgrep": 109.7,
+          "ugrep": 663.8,
+          "git grep": 87261.6
         },
         "regex, no literal": {
-          "lancet-grep": 1437.5,
-          "ripgrep": 1113.1,
-          "xgrep": 1185.7,
-          "ugrep": 991.0,
-          "git grep": 16831.4
+          "lancet-grep": 1045.1,
+          "ripgrep": 919.9,
+          "xgrep": 913.0,
+          "ugrep": 733.6,
+          "git grep": 11880.3
         }
       },
       "matches": {
