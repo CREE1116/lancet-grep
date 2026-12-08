@@ -14,16 +14,22 @@
 
 Same flags, same output, same exit codes as `rg`. Build an index once and repeated searches get several times faster; edit files as much as you like and results still match what is on disk, because every search re-checks changed files against the index.
 
-Search time after indexing, Apple M4 Pro, median of 10 runs ([full results](bench/RESULTS.md), [`bench.py`](bench/bench.py)):
+<!-- bench:start -->
+Search time after indexing; Apple M4 Pro, 12 threads, Darwin 27.3.0; median of 10 runs ([full results](bench/RESULTS.md), [`bench.py`](bench/bench.py)):
 
-| Query | Tree | ripgrep 16 | xgrep 0.9 | lancet-grep |
+| Query | Tree | ripgrep | xgrep | lancet-grep |
 |---|---|---:|---:|---:|
-| `'unexpected EOF'` | django | 137 ms | 16.8 ms | **11.5 ms** |
-| `'unexpected EOF'` | kubernetes | 412 ms | 41.5 ms | **28.3 ms** |
-| `'unexpected EOF'` | Linux | 1,056 ms | 113 ms | **78 ms** |
-| `'[A-Za-z0-9_]+_lock\('` | Linux | 936 ms | 249 ms | **219 ms** |
+| `unexpected EOF` | django | 137.0 ms | 16.8 ms | **11.5 ms** |
+| `unexpected EOF` | kubernetes | 412.3 ms | 41.5 ms | **28.3 ms** |
+| `unexpected EOF` | linux | 1,055.8 ms | 112.9 ms | **78.2 ms** |
+| `[A-Za-z0-9_]+_lock\(` | linux | 936.3 ms | 248.8 ms | **218.9 ms** |
 
-The index is a third of xgrep's size (40 MiB vs 110 MiB for kubernetes). Every tool found an edit and a new file made right after indexing. lancet-grep is a 4.2 MB binary; ripgrep's is 6.3 MB.
+Index size on linux: lancet-grep 186 MiB, xgrep 541 MiB.
+
+Every tool found an edit and a new file made right after indexing.
+<!-- bench:end -->
+
+lancet-grep is a 4.2 MB binary; ripgrep's is 6.3 MB.
 
 Output matches ripgrep's line for line, with one exception ripgrep has itself: in a binary file whose first NUL comes after a very long line, ripgrep's output depends on which files the same thread searched before. lancet-grep prints what ripgrep prints for that file searched alone.
 

@@ -162,6 +162,7 @@ def main():
             c["fresh"][tname] = freshness(tname, build, cwd)
     (HERE / "results.json").write_text(json.dumps(res, indent=2) + "\n")
     (HERE / "RESULTS.md").write_text(report(res))
+    update_readme(res)
     print(report(res))
 
 
@@ -172,7 +173,10 @@ def git_rev(cwd):
 def machine():
     import platform
     cpu = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip()
-    return f"{cpu or platform.processor()}, {os.cpu_count()} threads, {platform.system()} {platform.release()}"
+    if not cpu and Path("/proc/cpuinfo").exists():
+        cpu = next((l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")), "")
+    where = "GitHub Actions `ubuntu-latest`, " if os.environ.get("GITHUB_ACTIONS") else ""
+    return f"{where}{cpu or platform.processor()}, {os.cpu_count()} threads, {platform.system()} {platform.release()}"
 
 
 def report(res):
@@ -205,6 +209,37 @@ def report(res):
             out.append(f"| {t} | {'yes' if e else '**no**'} | {'yes' if n else '**no**'} |")
         out.append("")
     return "\n".join(out)
+
+
+def update_readme(res):
+    """Rewrite the summary table in README.md between the bench markers."""
+    readme = HERE.parent / "README.md"
+    start, end = "<!-- bench:start -->", "<!-- bench:end -->"
+    text = readme.read_text()
+    if start not in text or end not in text:
+        return
+    cols = [t for t in ("ripgrep", "xgrep", "lancet-grep") if t in res["versions"]]
+    rows = [(c, "rare literal") for c in res["corpora"]]
+    if "linux" in res["corpora"]:
+        rows.append(("linux", "regex with literal"))
+    pat = {q: p for q, p, _ in QUERIES}
+    out = [f"Search time after indexing; {res['machine']}; median of {res['runs']} runs ([full results](bench/RESULTS.md), [`bench.py`](bench/bench.py)):", "",
+           "| Query | Tree | " + " | ".join(cols) + " |", "|---|---|" + "---:|" * len(cols)]
+    for cname, q in rows:
+        row = res["corpora"][cname]["search"][q]
+        best = min((row[t] for t in cols if t in row), default=None)
+        cells = [("–" if t not in row else (f"**{row[t]:,.1f} ms**" if row[t] == best else f"{row[t]:,.1f} ms")) for t in cols]
+        out.append(f"| `{pat[q]}` | {cname} | " + " | ".join(cells) + " |")
+    sizes = [(c, x) for c, x in res["corpora"].items() if {"lancet-grep", "xgrep"} <= set(x["index"])]
+    if sizes:
+        c, x = sizes[-1]
+        mib = lambda t: x["index"][t]["bytes"] / 2**20
+        out += ["", f"Index size on {c}: lancet-grep {mib('lancet-grep'):,.0f} MiB, xgrep {mib('xgrep'):,.0f} MiB."]
+    stale = sorted({t for x in res["corpora"].values() for t, f in x["fresh"].items() if not all(f)})
+    out += ["", "Every tool found an edit and a new file made right after indexing." if not stale
+            else "Right after indexing, an edit or a new file was missed by: " + ", ".join(stale) + "."]
+    i, j = text.index(start) + len(start), text.index(end)
+    readme.write_text(text[:i] + "\n" + "\n".join(out) + "\n" + text[j:])
 
 
 if __name__ == "__main__":

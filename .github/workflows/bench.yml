@@ -1,0 +1,67 @@
+name: Bench
+
+# lancet-grep against ripgrep, xgrep, ugrep and git grep on django, kubernetes
+# and Linux. Commits bench/RESULTS.md, bench/results.json and the README table.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bench
+  cancel-in-progress: false
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build lancet-grep
+        run: cargo build --release --locked
+
+      # Latest release of each tool, so the comparison is with what people install.
+      - name: Install ripgrep, xgrep, hyperfine, ugrep
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$HOME/bin" /tmp/dl
+          cd /tmp/dl
+          gh release download -R BurntSushi/ripgrep -p 'ripgrep-*-x86_64-unknown-linux-musl.tar.gz'
+          gh release download -R momokun7/xgrep -p 'xg-x86_64-unknown-linux-gnu.tar.gz'
+          gh release download -R sharkdp/hyperfine -p 'hyperfine-*-x86_64-unknown-linux-musl.tar.gz'
+          for f in *.tar.gz; do tar -xzf "$f"; done
+          find . -type f \( -name rg -o -name xg -o -name hyperfine \) -exec install -m 0755 {} "$HOME/bin/" \;
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+          sudo apt-get update -q && sudo apt-get install -y -q ugrep
+
+      - name: Run the benchmark
+        env:
+          LANCET_GREP: ${{ github.workspace }}/target/release/lancet-grep
+          BENCH_CORPORA: ${{ runner.temp }}/corpora
+        run: |
+          rg --version | head -1; xg --version; hyperfine --version; ugrep --version | head -1
+          python3 bench/bench.py
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bench-results
+          path: |
+            bench/RESULTS.md
+            bench/results.json
+
+      - name: Commit the results to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bench/RESULTS.md bench/results.json README.md
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -q -m "bench: results from GitHub Actions"
+          git fetch -q origin main
+          git rebase -q origin/main
+          git push -q origin HEAD:main
