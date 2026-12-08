@@ -15,14 +15,14 @@
 Same flags, same output, same exit codes as `rg`. Build an index once and repeated searches get several times faster; edit files as much as you like and results still match what is on disk, because every search re-checks changed files against the index.
 
 <!-- bench:start -->
-Search time after indexing; Apple M4 Pro, 12 threads, Darwin 27.3.0; median of 10 runs ([full results](bench/RESULTS.md), [`bench.py`](bench/bench.py)):
+Search time after indexing; GitHub Actions `ubuntu-latest`, AMD EPYC 7763 64-Core Processor, 4 threads, Linux 7.0.0-1020-azure; median of 10 runs ([full results](bench/RESULTS.md), [`bench.py`](bench/bench.py)):
 
 | Query | Tree | ripgrep | xgrep | lancet-grep |
 |---|---|---:|---:|---:|
-| `unexpected EOF` | django | 137.0 ms | 16.8 ms | **11.5 ms** |
-| `unexpected EOF` | kubernetes | 412.3 ms | 41.5 ms | **28.3 ms** |
-| `unexpected EOF` | linux | 1,055.8 ms | 112.9 ms | **78.2 ms** |
-| `[A-Za-z0-9_]+_lock\(` | linux | 936.3 ms | 248.8 ms | **218.9 ms** |
+| `unexpected EOF` | django | 54.3 ms | **11.1 ms** | 225.4 ms |
+| `unexpected EOF` | kubernetes | 138.6 ms | **32.1 ms** | 138.2 ms |
+| `unexpected EOF` | linux | 340.6 ms | **71.0 ms** | 76.3 ms |
+| `[A-Za-z0-9_]+_lock\(` | linux | 385.5 ms | 156.6 ms | **156.2 ms** |
 
 Index size on linux: lancet-grep 186 MiB, xgrep 541 MiB.
 
