@@ -9,6 +9,11 @@ fn grep(dir: &Path, args: &[&str]) -> Output {
         .unwrap()
 }
 
+/// Paths as rg prints them: with `\\` on Windows.
+fn native(s: &str) -> String {
+    s.replace('/', std::path::MAIN_SEPARATOR_STR)
+}
+
 fn tree() -> tempfile::TempDir {
     let d = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(d.path().join("src")).unwrap();
@@ -25,7 +30,7 @@ fn matches_ripgrep_output_and_exit_codes() {
     assert_eq!(ok.status.code(), Some(0));
     assert_eq!(
         String::from_utf8_lossy(&ok.stdout),
-        "src/a.rs:1:fn alpha() {}\nsrc/b.rs:1:// alpha again\n"
+        native("src/a.rs:1:fn alpha() {}\nsrc/b.rs:1:// alpha again\n")
     );
     assert_eq!(grep(d.path(), &["zzz_absent"]).status.code(), Some(1));
     assert_eq!(grep(d.path(), &["("]).status.code(), Some(2));
@@ -50,7 +55,7 @@ fn index_flag_builds_an_index_that_searches_stay_fresh_on() {
     // A file written after indexing is still found.
     std::fs::write(d.path().join("src/c.rs"), "alpha_new\n").unwrap();
     let out = grep(d.path(), &["-l", "alpha_new"]);
-    assert_eq!(String::from_utf8_lossy(&out.stdout), "src/c.rs\n");
+    assert_eq!(String::from_utf8_lossy(&out.stdout), native("src/c.rs\n"));
     // The index directory itself is never searched.
     let all = grep(d.path(), &["--files"]);
     assert!(!String::from_utf8_lossy(&all.stdout).contains(".lancet"));
