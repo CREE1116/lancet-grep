@@ -34,3 +34,6 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test --release
+      # The crates.io package builds: every include_str! file is in it.
+      - run: cargo package --locked
+        if: runner.os == 'Linux'
