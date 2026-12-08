@@ -67,3 +67,27 @@ fn version_names_both_tools() {
     // After `--`, `--version` is a pattern, as in ripgrep.
     assert_eq!(grep(d.path(), &["--", "--version"]).status.code(), Some(1));
 }
+
+#[test]
+fn skill_installs_for_each_agent_and_uninstalls_only_its_own() {
+    let home = tempfile::tempdir().unwrap();
+    let run = |cmd: &str| {
+        Command::new(env!("CARGO_BIN_EXE_lancet-grep"))
+            .args(["--skill", cmd])
+            .env("HOME", home.path())
+            .env("USERPROFILE", home.path())
+            .output()
+            .unwrap()
+    };
+    assert!(run("install").status.success());
+    let claude = home.path().join(".claude/skills/lancet-grep/SKILL.md");
+    let agents = home.path().join(".agents/skills/lancet-grep/SKILL.md");
+    assert!(std::fs::read_to_string(&claude)
+        .unwrap()
+        .starts_with("---\nname: lancet-grep"));
+    // A skill the user edited stays.
+    std::fs::write(&agents, "mine").unwrap();
+    assert!(run("uninstall").status.success());
+    assert!(!claude.exists());
+    assert_eq!(std::fs::read_to_string(&agents).unwrap(), "mine");
+}

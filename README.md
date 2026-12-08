@@ -48,6 +48,14 @@ ln -s "$(command -v lancet-grep)" ~/.local/bin/rg   # ~/.local/bin must come bef
 
 Swap `rg` only, not `grep`: grep's flags mean different things (`-r`, `-E`, the default of searching stdin).
 
+## Agents
+
+```bash
+lancet-grep --skill install     # Claude Code, Codex and Antigravity
+```
+
+The skill tells the agent to search with lancet-grep and to run `--index` once in a large repository. Edits stay with the agent's own tools. `--skill uninstall` removes it; `--skill print` shows it.
+
 ## The index
 
 ```bash
