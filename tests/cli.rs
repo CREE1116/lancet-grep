@@ -60,7 +60,10 @@ fn index_flag_builds_an_index_that_searches_stay_fresh_on() {
 fn version_names_both_tools() {
     let d = tree();
     let v = String::from_utf8(grep(d.path(), &["--version"]).stdout).unwrap();
-    assert!(v.starts_with("lancet-grep ") && v.contains("(lancet "), "{v}");
+    assert!(
+        v.starts_with("lancet-grep ") && v.contains("(lancet "),
+        "{v}"
+    );
     // After `--`, `--version` is a pattern, as in ripgrep.
     assert_eq!(grep(d.path(), &["--", "--version"]).status.code(), Some(1));
 }
