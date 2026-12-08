@@ -1,6 +1,6 @@
 [package]
 name = "lancet-grep"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 rust-version = "1.89"
 description = "ripgrep, byte for byte, on an always-fresh trigram index: same flags, output and exit codes, several times faster on repeated searches"
@@ -9,7 +9,7 @@ repository = "https://github.com/CREE1116/lancet-grep"
 readme = "README.md"
 keywords = ["grep", "ripgrep", "search", "trigram", "index"]
 categories = ["command-line-utilities", "text-processing"]
-include = ["/src/**", "/tests/**", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
+include = ["/src/**", "/skills/**", "/tests/**", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
 
 [dependencies]
 # Search engine and index live in lancet; tree-sitter is left out, the document
