@@ -1,30 +1,30 @@
 class LancetGrep < Formula
   desc "ripgrep, byte for byte, on an index that is never stale"
   homepage "https://github.com/CREE1116/lancet-grep"
-  version "0.1.2"
+  version "0.1.3"
   license any_of: ["MIT", "Apache-2.0"]
   head "https://github.com/CREE1116/lancet-grep.git", branch: "main"
   depends_on "rust" => :build if build.head?
 
   on_macos do
     on_arm do
-      url "https://github.com/CREE1116/lancet-grep/releases/download/v0.1.2/lancet-grep-v0.1.2-aarch64-apple-darwin.tar.gz"
-      sha256 "1712d60fdccf861f38716387dcb73f5330b13a0a980e0502ee6355b9846ed6d0"
+      url "https://github.com/CREE1116/lancet-grep/releases/download/v0.1.3/lancet-grep-v0.1.3-aarch64-apple-darwin.tar.gz"
+      sha256 "c6e887aa0447067cfea01c4f8fd59d305e91fba9620bb3a6f6d07c02dae93f27"
     end
     on_intel do
-      url "https://github.com/CREE1116/lancet-grep/releases/download/v0.1.2/lancet-grep-v0.1.2-x86_64-apple-darwin.tar.gz"
-      sha256 "70410997a7ab4103e36f85a76565d3812d77660d412dd10354d940ee183a53cb"
+      url "https://github.com/CREE1116/lancet-grep/releases/download/v0.1.3/lancet-grep-v0.1.3-x86_64-apple-darwin.tar.gz"
+      sha256 "d21f7190002c2f38fd32f5d21e96858ce79c32c4eb5735e2699651dc79bcb22d"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/CREE1116/lancet-grep/releases/download/v0.1.2/lancet-grep-v0.1.2-aarch64-unknown-linux-gnu.tar.gz"
-      sha256 "2714ae9479019f8a4605c5ca8a72363bee446f78913eecfeeec0534a9556e311"
+      url "https://github.com/CREE1116/lancet-grep/releases/download/v0.1.3/lancet-grep-v0.1.3-aarch64-unknown-linux-gnu.tar.gz"
+      sha256 "5bd6b5ac6bd6c3f965b7d8d4d204afde332bbca90b59dba9fb28ac1f4da70b3c"
     end
     on_intel do
-      url "https://github.com/CREE1116/lancet-grep/releases/download/v0.1.2/lancet-grep-v0.1.2-x86_64-unknown-linux-gnu.tar.gz"
-      sha256 "68560b539af5a26b13c4996a25537b561ca0507a85c63d77cd4e0e990fe57122"
+      url "https://github.com/CREE1116/lancet-grep/releases/download/v0.1.3/lancet-grep-v0.1.3-x86_64-unknown-linux-gnu.tar.gz"
+      sha256 "4905fa35ffc43ffcf1b19442b84b4467e57f70d855730042714bc8af6731ad46"
     end
   end
 
