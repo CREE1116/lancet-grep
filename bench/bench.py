@@ -196,9 +196,13 @@ def freshness(name, build, ix, cwd, env, stamp):
     one, then search at once. Then time the index update. Restores everything."""
     tracked = subprocess.run(["git", "ls-files", "*.py", "*.go", "*.c", "*.ts", "*.java", "*.rs"],
                              cwd=cwd, capture_output=True, text=True).stdout.split()
-    # Only a file with no local changes: the checkout below must not discard anyone's work.
+    # A file every tool searches: one ripgrep lists (tracked files can still be
+    # ignored, as vscode's are), small, and with no local changes, since the checkout
+    # below must not discard anyone's work.
+    searched = set(subprocess.run(["rg", "--files"], cwd=cwd, capture_output=True, text=True).stdout.split())
     victim = next(p for p in tracked
-                  if subprocess.run(["git", "diff", "--quiet", "--", p], cwd=cwd).returncode == 0)
+                  if p in searched and (cwd / p).stat().st_size < 64 << 10
+                  and subprocess.run(["git", "diff", "--quiet", "--", p], cwd=cwd).returncode == 0)
     find = lambda token: stdout(build(token, False)[:2] + ["--untracked"] + build(token, False)[2:]
                                 if name == "git grep" else build(token, False), cwd, env)
     try:
@@ -216,11 +220,20 @@ def freshness(name, build, ix, cwd, env, stamp):
         }
         update = None
         if ix:
-            try:
-                update = round(timed(update_argv(name, ix), cwd, env), 2)
-            except subprocess.CalledProcessError as e:
-                # Reported as "–", with the tool's own message in the log.
-                print(f"{name}: update failed ({e.returncode}): {e.stderr.decode(errors='replace')[:500]}", file=sys.stderr)
+            # The searches above may have started a rebuild in the background (xgrep
+            # does, and refuses a second one): wait for it, then time a full update.
+            for _ in range(300):
+                try:
+                    update = round(timed(update_argv(name, ix), cwd, env), 2)
+                    break
+                except subprocess.CalledProcessError as e:
+                    msg = e.stderr.decode(errors="replace")
+                    if "in progress" in msg:
+                        time.sleep(1)
+                        continue
+                    # Reported as "–", with the tool's own message in the log.
+                    print(f"{name}: update failed ({e.returncode}): {msg[:500]}", file=sys.stderr)
+                    break
         return fresh, update
     finally:
         (cwd / NEW).unlink(missing_ok=True)
