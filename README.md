@@ -15,18 +15,22 @@
 Same flags, same output, same exit codes as `rg`. Build an index once and repeated searches get several times faster; edit files as much as you like and results still match what is on disk, because every search re-checks changed files against the index.
 
 <!-- bench:start -->
-Search time after indexing; GitHub Actions `ubuntu-latest`, INTEL(R) XEON(R) PLATINUM 8573C, 4 threads, Linux 7.0.0-1020-azure; median of 10 runs ([full results](bench/RESULTS.md), [`bench.py`](bench/bench.py)):
+Search time after indexing; GitHub Actions `ubuntu-latest`, AMD EPYC 7763 64-Core Processor, 4 threads, Linux 7.0.0-1020-azure; median of 10 runs ([full results](bench/RESULTS.md), [`bench.py`](bench/bench.py)):
 
-| Query | Tree | ripgrep | xgrep | lancet-grep |
-|---|---|---:|---:|---:|
-| `unexpected EOF` | django | 30.2 ms | 6.5 ms | **5.8 ms** |
-| `unexpected EOF` | kubernetes | 85.3 ms | **16.7 ms** | 20.2 ms |
-| `unexpected EOF` | linux | 249.3 ms | **44.4 ms** | 47.9 ms |
-| `[A-Za-z0-9_]+_lock\(` | linux | 270.2 ms | **109.7 ms** | 111.8 ms |
+| Query | Tree | lancet-grep | xgrep | codesearch | zoekt | lancet-grep (no index) | ripgrep (no index) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `unexpected EOF` | django | 12.3 ms | 11.0 ms | **1.7 ms** | 42.1 ms | 41.6 ms | 55.5 ms |
+| `unexpected EOF` | cpython | 10.9 ms | 8.5 ms | **5.5 ms** | 42.5 ms | 43.4 ms | 27.9 ms |
+| `unexpected EOF` | vscode | 11.9 ms | 12.4 ms | **2.0 ms** | 43.4 ms | 57.5 ms | 51.4 ms |
+| `unexpected EOF` | spring | 14.9 ms | 16.3 ms | **1.7 ms** | 38.5 ms | 49.7 ms | 55.9 ms |
+| `unexpected EOF` | kubernetes | 41.6 ms | 32.6 ms | **6.7 ms** | 48.4 ms | 149.2 ms | 139.0 ms |
+| `unexpected EOF` | rust | 43.9 ms | 47.1 ms | **2.9 ms** | 46.4 ms | 208.4 ms | 165.8 ms |
+| `unexpected EOF` | linux | 76.7 ms | 70.2 ms | **17.6 ms** | 81.2 ms | 542.2 ms | 346.7 ms |
+| `[A-Za-z0-9_]+_lock\(` | linux | 155.9 ms | **152.1 ms** | 1,291.6 ms | 6,897.9 ms | 569.9 ms | 383.8 ms |
 
-Index size on linux: lancet-grep 186 MiB, xgrep 541 MiB.
+Index on linux (build, update after 4 changes, size): lancet-grep 7.5 s, 1.7 s, 186 MiB; xgrep 6.8 s, –, 541 MiB; codesearch 12.1 s, 11.5 s, 155 MiB; zoekt 166.1 s, 166.2 s, 2,908 MiB.
 
-Every tool found an edit and a new file made right after indexing.
+Right after a file was edited, added, deleted or renamed: no indexed tool returned current results; codesearch missed the edited file, new file, renamed file; zoekt missed the deleted file, edited file, new file, renamed file; ag missed the edited file, renamed file; lancet-grep missed the edited file; lancet-grep --no-index missed the edited file; ripgrep missed the edited file; xgrep missed the edited file; ugrep missed the edited file.
 <!-- bench:end -->
 
 lancet-grep is a 4.2 MB binary; ripgrep's is 6.3 MB.

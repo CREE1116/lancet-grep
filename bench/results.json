@@ -1,299 +1,1344 @@
 {
-  "machine": "GitHub Actions `ubuntu-latest`, INTEL(R) XEON(R) PLATINUM 8573C, 4 threads, Linux 7.0.0-1020-azure",
+  "machine": "GitHub Actions `ubuntu-latest`, AMD EPYC 7763 64-Core Processor, 4 threads, Linux 7.0.0-1020-azure",
   "versions": {
-    "lancet-grep": "lancet-grep 0.1.1 (lancet 0.2.18)",
+    "lancet-grep": "lancet-grep 0.1.3 (lancet 0.2.19)",
+    "lancet-grep --no-index": "lancet-grep 0.1.3 (lancet 0.2.19)",
     "ripgrep": "ripgrep 16.0.0 (rev 669cb4c755)",
     "xgrep": "xg 0.9.0",
+    "codesearch": "codesearch v1.2.0",
+    "zoekt": "zoekt v0.0.0-20261202210104-d3b208e5cdb0",
     "ugrep": "ugrep 7.5.0 x86_64-pc-linux-gnu +avx2; -P:pcre2jit; -z:zlib,bzip2,lzma,lz4,zstd,brotli,7z,tar/pax/cpio/zip",
+    "ag": "ag version 2.2.0",
+    "GNU grep": "grep (GNU grep) 3.12",
     "git grep": "git version 2.56.1"
   },
   "runs": 10,
   "corpora": {
     "django": {
       "files": 6815,
+      "source_bytes": 43943261,
       "commit": "5.1",
       "index": {
         "lancet-grep": {
-          "seconds": 0.48,
-          "bytes": 8787735
+          "seconds": 0.3,
+          "bytes": 8788053,
+          "update_seconds": 0.04
         },
         "xgrep": {
-          "seconds": 0.46,
-          "bytes": 25468540
+          "seconds": 0.3,
+          "bytes": 25469050,
+          "update_seconds": null
+        },
+        "codesearch": {
+          "seconds": 0.56,
+          "bytes": 8412819,
+          "update_seconds": 0.6
+        },
+        "zoekt": {
+          "seconds": 2.6,
+          "bytes": 99167006,
+          "update_seconds": 2.62
         }
       },
       "search": {
         "rare literal": {
-          "lancet-grep": 5.8,
-          "ripgrep": 30.2,
-          "xgrep": 6.5,
-          "ugrep": 52.8,
-          "git grep": 28.4
+          "lancet-grep": 12.3,
+          "lancet-grep --no-index": 41.6,
+          "ripgrep": 55.5,
+          "xgrep": 11.0,
+          "codesearch": 1.7,
+          "zoekt": 42.1,
+          "ugrep": 88.2,
+          "ag": 135.2,
+          "GNU grep": 90.6,
+          "git grep": 41.0
         },
         "common word": {
-          "lancet-grep": 12.5,
-          "ripgrep": 34.9,
-          "xgrep": 17.1,
-          "ugrep": 51.7,
-          "git grep": 34.6
+          "lancet-grep": 24.9,
+          "lancet-grep --no-index": 46.7,
+          "ripgrep": 62.0,
+          "xgrep": 25.3,
+          "codesearch": 114.3,
+          "zoekt": 95.7,
+          "ugrep": 89.6,
+          "ag": 170.6,
+          "GNU grep": 113.0,
+          "git grep": 49.2
         },
         "regex with literal": {
-          "lancet-grep": 6.5,
-          "ripgrep": 31.2,
-          "xgrep": 7.0,
-          "ugrep": 52.0,
-          "git grep": 1338.4
+          "lancet-grep": 13.5,
+          "lancet-grep --no-index": 41.6,
+          "ripgrep": 55.9,
+          "xgrep": 12.6,
+          "codesearch": 9.6,
+          "zoekt": 44.1,
+          "ugrep": 88.7,
+          "ag": 183.5,
+          "GNU grep": 99.1,
+          "git grep": 1885.3
         },
         "regex, no literal": {
-          "lancet-grep": 36.7,
-          "ripgrep": 39.2,
-          "xgrep": 40.7,
-          "ugrep": 52.5,
-          "git grep": 190.0
+          "lancet-grep": 57.5,
+          "lancet-grep --no-index": 57.4,
+          "ripgrep": 69.4,
+          "xgrep": 56.8,
+          "codesearch": 115.3,
+          "zoekt": 795.1,
+          "ugrep": 84.7,
+          "ag": 176.8,
+          "GNU grep": 154.9,
+          "git grep": 257.3
         }
       },
       "matches": {
         "rare literal": {
           "lancet-grep": 0,
+          "lancet-grep --no-index": 0,
           "ripgrep": 0,
           "xgrep": 0,
+          "codesearch": 0,
+          "zoekt": 0,
           "ugrep": 0,
+          "ag": 0,
+          "GNU grep": 0,
           "git grep": 0
         },
         "common word": {
           "lancet-grep": 16676,
+          "lancet-grep --no-index": 16676,
           "ripgrep": 16676,
           "xgrep": 16676,
+          "codesearch": 16296,
+          "zoekt": 16676,
           "ugrep": 16676,
+          "ag": 16676,
+          "GNU grep": 16676,
           "git grep": 16736
         },
         "regex with literal": {
           "lancet-grep": 4,
+          "lancet-grep --no-index": 4,
           "ripgrep": 4,
           "xgrep": 4,
+          "codesearch": 4,
+          "zoekt": 4,
           "ugrep": 4,
+          "ag": 4,
+          "GNU grep": 4,
           "git grep": 4
         },
         "regex, no literal": {
           "lancet-grep": 35,
+          "lancet-grep --no-index": 35,
           "ripgrep": 35,
           "xgrep": 35,
+          "codesearch": 34,
+          "zoekt": 35,
           "ugrep": 35,
+          "ag": 35,
+          "GNU grep": 35,
           "git grep": 36
         }
       },
       "fresh": {
-        "lancet-grep": [
-          true,
-          true
-        ],
-        "ripgrep": [
-          true,
-          true
-        ],
-        "xgrep": [
-          true,
-          true
-        ],
-        "ugrep": [
-          true,
-          true
-        ],
-        "git grep": [
-          true,
-          true
-        ]
-      }
-    },
-    "kubernetes": {
-      "files": 26232,
-      "commit": "v1.31.0",
-      "index": {
         "lancet-grep": {
-          "seconds": 1.41,
-          "bytes": 44816371
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "lancet-grep --no-index": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "ripgrep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
         },
         "xgrep": {
-          "seconds": 1.72,
-          "bytes": 115827418
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "codesearch": {
+          "edit": false,
+          "new": false,
+          "delete": true,
+          "rename": false
+        },
+        "zoekt": {
+          "edit": false,
+          "new": false,
+          "delete": false,
+          "rename": false
+        },
+        "ugrep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "ag": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": false
+        },
+        "GNU grep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "git grep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        }
+      }
+    },
+    "cpython": {
+      "files": 4882,
+      "source_bytes": 106156928,
+      "commit": "v3.13.0",
+      "index": {
+        "lancet-grep": {
+          "seconds": 0.47,
+          "bytes": 14621205,
+          "update_seconds": 0.02
+        },
+        "xgrep": {
+          "seconds": 0.41,
+          "bytes": 38430908,
+          "update_seconds": null
+        },
+        "codesearch": {
+          "seconds": 0.93,
+          "bytes": 14076540,
+          "update_seconds": 0.98
+        },
+        "zoekt": {
+          "seconds": 8.38,
+          "bytes": 237813441,
+          "update_seconds": 8.51
         }
       },
       "search": {
         "rare literal": {
-          "lancet-grep": 20.2,
-          "ripgrep": 85.3,
-          "xgrep": 16.7,
-          "ugrep": 194.8,
-          "git grep": 152.9
+          "lancet-grep": 10.9,
+          "lancet-grep --no-index": 43.4,
+          "ripgrep": 27.9,
+          "xgrep": 8.5,
+          "codesearch": 5.5,
+          "zoekt": 42.5,
+          "ugrep": 54.0,
+          "ag": 73.2,
+          "GNU grep": 79.5,
+          "git grep": 36.9
         },
         "common word": {
-          "lancet-grep": 109.1,
-          "ripgrep": 154.6,
-          "xgrep": 104.1,
-          "ugrep": 177.9,
-          "git grep": 209.9
+          "lancet-grep": 50.1,
+          "lancet-grep --no-index": 61.9,
+          "ripgrep": 48.0,
+          "xgrep": 43.3,
+          "codesearch": 433.1,
+          "zoekt": 300.3,
+          "ugrep": 52.8,
+          "ag": 248.0,
+          "GNU grep": 144.2,
+          "git grep": 60.3
         },
         "regex with literal": {
-          "lancet-grep": 17.6,
-          "ripgrep": 85.2,
-          "xgrep": 18.5,
-          "ugrep": 192.7,
-          "git grep": 9156.8
+          "lancet-grep": 18.6,
+          "lancet-grep --no-index": 44.2,
+          "ripgrep": 28.9,
+          "xgrep": 14.6,
+          "codesearch": 60.8,
+          "zoekt": 160.2,
+          "ugrep": 51.2,
+          "ag": 144.8,
+          "GNU grep": 102.5,
+          "git grep": 5716.6
         },
         "regex, no literal": {
-          "lancet-grep": 172.6,
-          "ripgrep": 168.7,
-          "xgrep": 181.4,
-          "ugrep": 189.2,
-          "git grep": 1113.3
+          "lancet-grep": 89.4,
+          "lancet-grep --no-index": 89.2,
+          "ripgrep": 72.2,
+          "xgrep": 84.3,
+          "codesearch": 234.3,
+          "zoekt": 2240.2,
+          "ugrep": 60.2,
+          "ag": 119.6,
+          "GNU grep": 372.3,
+          "git grep": 661.8
+        }
+      },
+      "matches": {
+        "rare literal": {
+          "lancet-grep": 14,
+          "lancet-grep --no-index": 14,
+          "ripgrep": 14,
+          "xgrep": 14,
+          "codesearch": 13,
+          "zoekt": 13,
+          "ugrep": 14,
+          "ag": 14,
+          "GNU grep": 14,
+          "git grep": 14
+        },
+        "common word": {
+          "lancet-grep": 94300,
+          "lancet-grep --no-index": 94300,
+          "ripgrep": 94300,
+          "xgrep": 94300,
+          "codesearch": 93199,
+          "zoekt": 90488,
+          "ugrep": 94284,
+          "ag": 94300,
+          "GNU grep": 94305,
+          "git grep": 94306
+        },
+        "regex with literal": {
+          "lancet-grep": 388,
+          "lancet-grep --no-index": 388,
+          "ripgrep": 388,
+          "xgrep": 388,
+          "codesearch": 386,
+          "zoekt": 386,
+          "ugrep": 388,
+          "ag": 388,
+          "GNU grep": 388,
+          "git grep": 388
+        },
+        "regex, no literal": {
+          "lancet-grep": 1232,
+          "lancet-grep --no-index": 1232,
+          "ripgrep": 1232,
+          "xgrep": 1232,
+          "codesearch": 1205,
+          "zoekt": 1216,
+          "ugrep": 1232,
+          "ag": 1232,
+          "GNU grep": 1232,
+          "git grep": 1248
+        }
+      },
+      "fresh": {
+        "lancet-grep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "lancet-grep --no-index": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "ripgrep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "xgrep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "codesearch": {
+          "edit": false,
+          "new": false,
+          "delete": true,
+          "rename": false
+        },
+        "zoekt": {
+          "edit": false,
+          "new": false,
+          "delete": false,
+          "rename": false
+        },
+        "ugrep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "ag": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": false
+        },
+        "GNU grep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "git grep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        }
+      }
+    },
+    "vscode": {
+      "files": 7708,
+      "source_bytes": 119396281,
+      "commit": "1.95.0",
+      "index": {
+        "lancet-grep": {
+          "seconds": 0.57,
+          "bytes": 19086908,
+          "update_seconds": 0.04
+        },
+        "xgrep": {
+          "seconds": 0.52,
+          "bytes": 43427608,
+          "update_seconds": null
+        },
+        "codesearch": {
+          "seconds": 0.93,
+          "bytes": 13064697,
+          "update_seconds": 0.95
+        },
+        "zoekt": {
+          "seconds": 5.35,
+          "bytes": 256734022,
+          "update_seconds": 5.59
+        }
+      },
+      "search": {
+        "rare literal": {
+          "lancet-grep": 11.9,
+          "lancet-grep --no-index": 57.5,
+          "ripgrep": 51.4,
+          "xgrep": 12.4,
+          "codesearch": 2.0,
+          "zoekt": 43.4,
+          "ugrep": 76.1,
+          "ag": 109.7,
+          "GNU grep": 116.7,
+          "git grep": 50.8
+        },
+        "common word": {
+          "lancet-grep": 59.8,
+          "lancet-grep --no-index": 79.6,
+          "ripgrep": 68.9,
+          "xgrep": 53.7,
+          "codesearch": 351.9,
+          "zoekt": 246.6,
+          "ugrep": 72.8,
+          "ag": 303.5,
+          "GNU grep": 198.9,
+          "git grep": 79.7
+        },
+        "regex with literal": {
+          "lancet-grep": 13.0,
+          "lancet-grep --no-index": 57.9,
+          "ripgrep": 52.1,
+          "xgrep": 14.3,
+          "codesearch": 5.0,
+          "zoekt": 43.6,
+          "ugrep": 76.8,
+          "ag": 179.1,
+          "GNU grep": 136.3,
+          "git grep": 7061.5
+        },
+        "regex, no literal": {
+          "lancet-grep": 113.0,
+          "lancet-grep --no-index": 112.8,
+          "ripgrep": 94.1,
+          "xgrep": 102.2,
+          "codesearch": 213.5,
+          "zoekt": 2293.3,
+          "ugrep": 75.8,
+          "ag": 175.5,
+          "GNU grep": 542.4,
+          "git grep": 868.0
+        }
+      },
+      "matches": {
+        "rare literal": {
+          "lancet-grep": 0,
+          "lancet-grep --no-index": 0,
+          "ripgrep": 0,
+          "xgrep": 0,
+          "codesearch": 0,
+          "zoekt": 0,
+          "ugrep": 0,
+          "ag": 0,
+          "GNU grep": 0,
+          "git grep": 0
+        },
+        "common word": {
+          "lancet-grep": 68781,
+          "lancet-grep --no-index": 68781,
+          "ripgrep": 68781,
+          "xgrep": 68781,
+          "codesearch": 67850,
+          "zoekt": 69016,
+          "ugrep": 68781,
+          "ag": 68781,
+          "GNU grep": 69058,
+          "git grep": 69060
+        },
+        "regex with literal": {
+          "lancet-grep": 1,
+          "lancet-grep --no-index": 1,
+          "ripgrep": 1,
+          "xgrep": 1,
+          "codesearch": 0,
+          "zoekt": 0,
+          "ugrep": 1,
+          "ag": 1,
+          "GNU grep": 1,
+          "git grep": 1
+        },
+        "regex, no literal": {
+          "lancet-grep": 261,
+          "lancet-grep --no-index": 261,
+          "ripgrep": 261,
+          "xgrep": 261,
+          "codesearch": 117,
+          "zoekt": 139,
+          "ugrep": 261,
+          "ag": 261,
+          "GNU grep": 262,
+          "git grep": 265
+        }
+      },
+      "fresh": {
+        "lancet-grep": {
+          "edit": false,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "lancet-grep --no-index": {
+          "edit": false,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "ripgrep": {
+          "edit": false,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "xgrep": {
+          "edit": false,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "codesearch": {
+          "edit": false,
+          "new": false,
+          "delete": true,
+          "rename": false
+        },
+        "zoekt": {
+          "edit": false,
+          "new": false,
+          "delete": false,
+          "rename": false
+        },
+        "ugrep": {
+          "edit": false,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "ag": {
+          "edit": false,
+          "new": true,
+          "delete": true,
+          "rename": false
+        },
+        "GNU grep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "git grep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        }
+      }
+    },
+    "spring": {
+      "files": 10163,
+      "source_bytes": 55429287,
+      "commit": "v6.1.14",
+      "index": {
+        "lancet-grep": {
+          "seconds": 0.53,
+          "bytes": 16627967,
+          "update_seconds": 0.05
+        },
+        "xgrep": {
+          "seconds": 0.46,
+          "bytes": 49376786,
+          "update_seconds": null
+        },
+        "codesearch": {
+          "seconds": 0.83,
+          "bytes": 14637724,
+          "update_seconds": 0.86
+        },
+        "zoekt": {
+          "seconds": 4.25,
+          "bytes": 153386617,
+          "update_seconds": 4.43
+        }
+      },
+      "search": {
+        "rare literal": {
+          "lancet-grep": 14.9,
+          "lancet-grep --no-index": 49.7,
+          "ripgrep": 55.9,
+          "xgrep": 16.3,
+          "codesearch": 1.7,
+          "zoekt": 38.5,
+          "ugrep": 125.2,
+          "ag": 146.7,
+          "GNU grep": 111.8,
+          "git grep": 44.7
+        },
+        "common word": {
+          "lancet-grep": 52.0,
+          "lancet-grep --no-index": 70.7,
+          "ripgrep": 78.1,
+          "xgrep": 59.1,
+          "codesearch": 329.4,
+          "zoekt": 224.0,
+          "ugrep": 94.3,
+          "ag": 286.4,
+          "GNU grep": 161.2,
+          "git grep": 70.4
+        },
+        "regex with literal": {
+          "lancet-grep": 15.9,
+          "lancet-grep --no-index": 62.4,
+          "ripgrep": 63.5,
+          "xgrep": 16.9,
+          "codesearch": 2.9,
+          "zoekt": 39.2,
+          "ugrep": 119.5,
+          "ag": 210.2,
+          "GNU grep": 125.8,
+          "git grep": 3250.4
+        },
+        "regex, no literal": {
+          "lancet-grep": 75.2,
+          "lancet-grep --no-index": 74.4,
+          "ripgrep": 72.0,
+          "xgrep": 92.3,
+          "codesearch": 202.5,
+          "zoekt": 1140.8,
+          "ugrep": 101.5,
+          "ag": 203.2,
+          "GNU grep": 174.7,
+          "git grep": 429.1
+        }
+      },
+      "matches": {
+        "rare literal": {
+          "lancet-grep": 0,
+          "lancet-grep --no-index": 0,
+          "ripgrep": 0,
+          "xgrep": 0,
+          "codesearch": 0,
+          "zoekt": 0,
+          "ugrep": 0,
+          "ag": 0,
+          "GNU grep": 0,
+          "git grep": 0
+        },
+        "common word": {
+          "lancet-grep": 55331,
+          "lancet-grep --no-index": 55331,
+          "ripgrep": 55331,
+          "xgrep": 55331,
+          "codesearch": 55327,
+          "zoekt": 55332,
+          "ugrep": 55331,
+          "ag": 55331,
+          "GNU grep": 55331,
+          "git grep": 55331
+        },
+        "regex with literal": {
+          "lancet-grep": 0,
+          "lancet-grep --no-index": 0,
+          "ripgrep": 0,
+          "xgrep": 0,
+          "codesearch": 0,
+          "zoekt": 0,
+          "ugrep": 0,
+          "ag": 0,
+          "GNU grep": 0,
+          "git grep": 0
+        },
+        "regex, no literal": {
+          "lancet-grep": 84,
+          "lancet-grep --no-index": 84,
+          "ripgrep": 84,
+          "xgrep": 84,
+          "codesearch": 49,
+          "zoekt": 49,
+          "ugrep": 84,
+          "ag": 84,
+          "GNU grep": 84,
+          "git grep": 84
+        }
+      },
+      "fresh": {
+        "lancet-grep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "lancet-grep --no-index": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "ripgrep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "xgrep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "codesearch": {
+          "edit": false,
+          "new": false,
+          "delete": true,
+          "rename": false
+        },
+        "zoekt": {
+          "edit": false,
+          "new": false,
+          "delete": false,
+          "rename": false
+        },
+        "ugrep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "ag": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": false
+        },
+        "GNU grep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "git grep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        }
+      }
+    },
+    "kubernetes": {
+      "files": 26232,
+      "source_bytes": 230718816,
+      "commit": "v1.31.0",
+      "index": {
+        "lancet-grep": {
+          "seconds": 1.39,
+          "bytes": 41882343,
+          "update_seconds": 0.1
+        },
+        "xgrep": {
+          "seconds": 1.22,
+          "bytes": 115827858,
+          "update_seconds": null
+        },
+        "codesearch": {
+          "seconds": 2.21,
+          "bytes": 35727266,
+          "update_seconds": 2.25
+        },
+        "zoekt": {
+          "seconds": 9.58,
+          "bytes": 563101580,
+          "update_seconds": 9.9
+        }
+      },
+      "search": {
+        "rare literal": {
+          "lancet-grep": 41.6,
+          "lancet-grep --no-index": 149.2,
+          "ripgrep": 139.0,
+          "xgrep": 32.6,
+          "codesearch": 6.7,
+          "zoekt": 48.4,
+          "ugrep": 308.3,
+          "ag": 349.3,
+          "GNU grep": 310.0,
+          "git grep": 174.2
+        },
+        "common word": {
+          "lancet-grep": 170.4,
+          "lancet-grep --no-index": 236.2,
+          "ripgrep": 206.6,
+          "xgrep": 151.6,
+          "codesearch": 1235.2,
+          "zoekt": 542.3,
+          "ugrep": 249.9,
+          "ag": 956.1,
+          "GNU grep": 524.7,
+          "git grep": 263.3
+        },
+        "regex with literal": {
+          "lancet-grep": 34.5,
+          "lancet-grep --no-index": 186.0,
+          "ripgrep": 138.8,
+          "xgrep": 34.1,
+          "codesearch": 9.1,
+          "zoekt": 49.0,
+          "ugrep": 290.9,
+          "ag": 526.6,
+          "GNU grep": 345.1,
+          "git grep": 13146.8
+        },
+        "regex, no literal": {
+          "lancet-grep": 261.4,
+          "lancet-grep --no-index": 260.7,
+          "ripgrep": 222.0,
+          "xgrep": 250.0,
+          "codesearch": 607.1,
+          "zoekt": 2619.1,
+          "ugrep": 293.5,
+          "ag": 494.2,
+          "GNU grep": 923.6,
+          "git grep": 1516.7
         }
       },
       "matches": {
         "rare literal": {
           "lancet-grep": 17,
+          "lancet-grep --no-index": 17,
           "ripgrep": 17,
           "xgrep": 17,
+          "codesearch": 17,
+          "zoekt": 17,
           "ugrep": 17,
+          "ag": 17,
+          "GNU grep": 17,
           "git grep": 17
         },
         "common word": {
           "lancet-grep": 343124,
-          "ripgrep": 343124,
+          "lancet-grep --no-index": 343124,
+          "ripgrep": 343117,
           "xgrep": 340599,
+          "codesearch": 330146,
+          "zoekt": 200164,
           "ugrep": 340522,
+          "ag": 343123,
+          "GNU grep": 340996,
           "git grep": 343148
         },
         "regex with literal": {
           "lancet-grep": 3,
+          "lancet-grep --no-index": 3,
           "ripgrep": 3,
           "xgrep": 3,
+          "codesearch": 3,
+          "zoekt": 3,
           "ugrep": 3,
+          "ag": 3,
+          "GNU grep": 3,
           "git grep": 3
         },
         "regex, no literal": {
           "lancet-grep": 3937,
+          "lancet-grep --no-index": 3937,
           "ripgrep": 3937,
           "xgrep": 3934,
+          "codesearch": 3827,
+          "zoekt": 3836,
           "ugrep": 3934,
+          "ag": 3936,
+          "GNU grep": 3934,
           "git grep": 3937
         }
       },
       "fresh": {
-        "lancet-grep": [
-          true,
-          true
-        ],
-        "ripgrep": [
-          true,
-          true
-        ],
-        "xgrep": [
-          true,
-          true
-        ],
-        "ugrep": [
-          true,
-          true
-        ],
-        "git grep": [
-          true,
-          true
+        "lancet-grep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "lancet-grep --no-index": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "ripgrep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "xgrep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "codesearch": {
+          "edit": false,
+          "new": false,
+          "delete": true,
+          "rename": false
+        },
+        "zoekt": {
+          "edit": false,
+          "new": false,
+          "delete": false,
+          "rename": false
+        },
+        "ugrep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "ag": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": false
+        },
+        "GNU grep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "git grep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        }
+      }
+    },
+    "rust": {
+      "files": 49964,
+      "source_bytes": 133619271,
+      "commit": "1.83.0",
+      "index": {
+        "lancet-grep": {
+          "seconds": 1.15,
+          "bytes": 34803030,
+          "update_seconds": 0.13
+        },
+        "xgrep": {
+          "seconds": 1.17,
+          "bytes": 112704323,
+          "update_seconds": null
+        },
+        "codesearch": {
+          "seconds": 2.02,
+          "bytes": 32492950,
+          "update_seconds": 2.07
+        },
+        "zoekt": {
+          "seconds": 10.42,
+          "bytes": 342641597,
+          "update_seconds": 10.82
+        }
+      },
+      "search": {
+        "rare literal": {
+          "lancet-grep": 43.9,
+          "lancet-grep --no-index": 208.4,
+          "ripgrep": 165.8,
+          "xgrep": 47.1,
+          "codesearch": 2.9,
+          "zoekt": 46.4,
+          "ugrep": 445.4,
+          "ag": 624.8,
+          "GNU grep": 385.2,
+          "git grep": 182.0
+        },
+        "common word": {
+          "lancet-grep": 80.9,
+          "lancet-grep --no-index": 200.4,
+          "ripgrep": 187.0,
+          "xgrep": 83.9,
+          "codesearch": 352.1,
+          "zoekt": 175.5,
+          "ugrep": 440.7,
+          "ag": 783.0,
+          "GNU grep": 464.8,
+          "git grep": 214.5
+        },
+        "regex with literal": {
+          "lancet-grep": 47.4,
+          "lancet-grep --no-index": 184.4,
+          "ripgrep": 168.1,
+          "xgrep": 51.6,
+          "codesearch": 49.0,
+          "zoekt": 71.6,
+          "ag": 713.3,
+          "GNU grep": 414.4
+        },
+        "regex, no literal": {
+          "lancet-grep": 242.6,
+          "lancet-grep --no-index": 242.1,
+          "ripgrep": 218.9,
+          "xgrep": 309.0,
+          "codesearch": 656.6,
+          "zoekt": 2316.4,
+          "ugrep": 449.1,
+          "ag": 681.7,
+          "GNU grep": 659.0,
+          "git grep": 668.4
+        }
+      },
+      "matches": {
+        "rare literal": {
+          "lancet-grep": 1,
+          "lancet-grep --no-index": 1,
+          "ripgrep": 1,
+          "xgrep": 1,
+          "codesearch": 1,
+          "zoekt": 1,
+          "ugrep": 1,
+          "ag": 1,
+          "GNU grep": 1,
+          "git grep": 1
+        },
+        "common word": {
+          "lancet-grep": 41614,
+          "lancet-grep --no-index": 41614,
+          "ripgrep": 41614,
+          "xgrep": 41614,
+          "codesearch": 41368,
+          "zoekt": 41698,
+          "ugrep": 41612,
+          "ag": 41461,
+          "GNU grep": 41631,
+          "git grep": 41384
+        },
+        "regex with literal": {
+          "lancet-grep": 170,
+          "lancet-grep --no-index": 170,
+          "ripgrep": 170,
+          "xgrep": 170,
+          "codesearch": 170,
+          "zoekt": 170,
+          "ag": 170,
+          "GNU grep": 170
+        },
+        "regex, no literal": {
+          "lancet-grep": 590,
+          "lancet-grep --no-index": 590,
+          "ripgrep": 590,
+          "xgrep": 590,
+          "codesearch": 582,
+          "zoekt": 590,
+          "ugrep": 590,
+          "ag": 590,
+          "GNU grep": 606,
+          "git grep": 607
+        }
+      },
+      "fresh": {
+        "lancet-grep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "lancet-grep --no-index": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "ripgrep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "xgrep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "codesearch": {
+          "edit": false,
+          "new": false,
+          "delete": true,
+          "rename": false
+        },
+        "zoekt": {
+          "edit": false,
+          "new": false,
+          "delete": false,
+          "rename": false
+        },
+        "ugrep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "ag": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": false
+        },
+        "GNU grep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "git grep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        }
+      },
+      "timeouts": {
+        "regex with literal": [
+          "ugrep",
+          "git grep"
         ]
       }
     },
     "linux": {
       "files": 86680,
+      "source_bytes": 1476727681,
       "commit": "v6.12",
       "index": {
         "lancet-grep": {
-          "seconds": 6.57,
-          "bytes": 195056875
+          "seconds": 7.55,
+          "bytes": 195057210,
+          "update_seconds": 1.69
         },
         "xgrep": {
-          "seconds": 8.65,
-          "bytes": 567224239
+          "seconds": 6.75,
+          "bytes": 567224739,
+          "update_seconds": null
+        },
+        "codesearch": {
+          "seconds": 12.13,
+          "bytes": 162291353,
+          "update_seconds": 11.48
+        },
+        "zoekt": {
+          "seconds": 166.14,
+          "bytes": 3049191188,
+          "update_seconds": 166.23
         }
       },
       "search": {
         "rare literal": {
-          "lancet-grep": 47.9,
-          "ripgrep": 249.3,
-          "xgrep": 44.4,
-          "ugrep": 648.0,
-          "git grep": 309.4
+          "lancet-grep": 76.7,
+          "lancet-grep --no-index": 542.2,
+          "ripgrep": 346.7,
+          "xgrep": 70.2,
+          "codesearch": 17.6,
+          "zoekt": 81.2,
+          "ugrep": 932.4,
+          "ag": 1141.9,
+          "GNU grep": 1354.5,
+          "git grep": 424.6
         },
         "common word": {
-          "lancet-grep": 332.4,
-          "ripgrep": 455.2,
-          "xgrep": 283.7,
-          "ugrep": 600.8,
-          "git grep": 570.4
+          "lancet-grep": 488.8,
+          "lancet-grep --no-index": 774.6,
+          "ripgrep": 571.1,
+          "xgrep": 406.3,
+          "codesearch": 5072.9,
+          "zoekt": 2203.1,
+          "ugrep": 900.4,
+          "ag": 3197.0,
+          "GNU grep": 2145.5,
+          "git grep": 752.0
         },
         "regex with literal": {
-          "lancet-grep": 111.8,
-          "ripgrep": 270.2,
-          "xgrep": 109.7,
-          "ugrep": 663.8,
-          "git grep": 87261.6
+          "lancet-grep": 155.9,
+          "lancet-grep --no-index": 569.9,
+          "ripgrep": 383.8,
+          "xgrep": 152.1,
+          "codesearch": 1291.6,
+          "zoekt": 6897.9,
+          "ugrep": 944.5,
+          "ag": 2530.9,
+          "GNU grep": 1490.7
         },
         "regex, no literal": {
-          "lancet-grep": 1045.1,
-          "ripgrep": 919.9,
-          "xgrep": 913.0,
-          "ugrep": 733.6,
-          "git grep": 11880.3
+          "lancet-grep": 1441.4,
+          "lancet-grep --no-index": 1428.1,
+          "ripgrep": 1112.9,
+          "xgrep": 1173.3,
+          "codesearch": 4912.0,
+          "zoekt": 15204.4,
+          "ugrep": 990.3,
+          "ag": 3196.9,
+          "GNU grep": 20349.2,
+          "git grep": 16787.5
         }
       },
       "matches": {
         "rare literal": {
           "lancet-grep": 11,
+          "lancet-grep --no-index": 11,
           "ripgrep": 11,
           "xgrep": 11,
+          "codesearch": 11,
+          "zoekt": 11,
           "ugrep": 11,
+          "ag": 11,
+          "GNU grep": 11,
           "git grep": 11
         },
         "common word": {
           "lancet-grep": 1173325,
+          "lancet-grep --no-index": 1173325,
           "ripgrep": 1173325,
           "xgrep": 1173325,
+          "codesearch": 1172816,
+          "zoekt": 897977,
           "ugrep": 1173312,
+          "ag": 1172339,
+          "GNU grep": 1173325,
           "git grep": 1173325
         },
         "regex with literal": {
           "lancet-grep": 54744,
+          "lancet-grep --no-index": 54744,
           "ripgrep": 54744,
           "xgrep": 54744,
+          "codesearch": 54744,
+          "zoekt": 54744,
           "ugrep": 54744,
-          "git grep": 54744
+          "ag": 54734,
+          "GNU grep": 54744
         },
         "regex, no literal": {
           "lancet-grep": 538931,
+          "lancet-grep --no-index": 538931,
           "ripgrep": 538931,
           "xgrep": 490561,
+          "codesearch": 538792,
+          "zoekt": 292330,
           "ugrep": 538931,
+          "ag": 538881,
+          "GNU grep": 538931,
           "git grep": 538932
         }
       },
       "fresh": {
-        "lancet-grep": [
-          true,
-          true
-        ],
-        "ripgrep": [
-          true,
-          true
-        ],
-        "xgrep": [
-          true,
-          true
-        ],
-        "ugrep": [
-          true,
-          true
-        ],
-        "git grep": [
-          true,
-          true
+        "lancet-grep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "lancet-grep --no-index": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "ripgrep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "xgrep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "codesearch": {
+          "edit": false,
+          "new": false,
+          "delete": true,
+          "rename": false
+        },
+        "zoekt": {
+          "edit": false,
+          "new": false,
+          "delete": false,
+          "rename": false
+        },
+        "ugrep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "ag": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": false
+        },
+        "GNU grep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        },
+        "git grep": {
+          "edit": true,
+          "new": true,
+          "delete": true,
+          "rename": true
+        }
+      },
+      "timeouts": {
+        "regex with literal": [
+          "git grep"
         ]
       }
     }
