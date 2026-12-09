@@ -48,7 +48,7 @@ QUERIES = [
 
 IXDIR = Path(tempfile.gettempdir()) / "lancet-grep-bench-ix"
 INDEXED = ["lancet-grep", "xgrep", "codesearch", "zoekt"]
-SCAN = ["ripgrep", "ugrep", "ag", "GNU grep", "git grep"]
+SCAN = ["lancet-grep --no-index", "ripgrep", "ugrep", "ag", "GNU grep", "git grep"]
 # Untracked files planted before indexing, deleted and renamed afterwards.
 GONE, MOVED, MOVED_TO, NEW = "lancet_bench_gone.txt", "lancet_bench_moved.txt", "lancet_bench_moved2.txt", "lancet_bench_new.txt"
 
@@ -73,6 +73,8 @@ def tools(cname):
     # Every tool gets an explicit "." so none of them reads an empty stdin instead.
     t = {
         "lancet-grep": (lambda p, rx: [LG, "-n", p, "."] if rx else [LG, "-n", "-F", p, "."], [LG, "--index", "--rebuild"], {}),
+        # The same binary reading the tree, as when no index has been built.
+        "lancet-grep --no-index": (lambda p, rx: [LG, "--no-index", "-n", p, "."] if rx else [LG, "--no-index", "-n", "-F", p, "."], None, {}),
         "ripgrep": (lambda p, rx: ["rg", "-n", p, "."] if rx else ["rg", "-n", "-F", p, "."], None, {}),
         # xgrep is smart-case by default; -s makes it case-sensitive like the rest.
         "xgrep": (lambda p, rx: ["xg", "-s", "--no-hints", "-e", p, "."] if rx else ["xg", "-s", "--no-hints", p, "."], ["xg", "init"], {}),
@@ -89,7 +91,7 @@ def tools(cname):
 
 
 def version(name):
-    exe = {"lancet-grep": LG, "ripgrep": "rg", "xgrep": "xg", "ugrep": "ugrep", "git grep": "git",
+    exe = {"lancet-grep": LG, "lancet-grep --no-index": LG, "ripgrep": "rg", "xgrep": "xg", "ugrep": "ugrep", "git grep": "git",
            "ag": "ag", "GNU grep": "grep", "codesearch": None, "zoekt": None}[name]
     if exe is None:  # no --version: the Go module version installed
         bin_ = shutil.which({"codesearch": "csearch", "zoekt": "zoekt"}[name])
@@ -297,7 +299,7 @@ def report(res):
            "Indexed searchers answer from an index built beforehand; full-scan ones read the tree on every search. "
            "Output lines are in parentheses where a tool differs from ripgrep: GNU grep also reads ignored and hidden files, "
            "codesearch and zoekt index files ripgrep skips and skip some it reads.", "",
-           "Versions: " + "; ".join(f"`{v}`" for v in res["versions"].values()), ""]
+           "Versions: " + "; ".join(f"`{v}`" for v in dict.fromkeys(res["versions"].values())), ""]
     for cname, c in res["corpora"].items():
         ix_cols = [t for t in INDEXED if t in res["versions"]]
         scan_cols = [t for t in SCAN if t in res["versions"]]
@@ -328,20 +330,19 @@ def update_readme(res):
     if start not in text or end not in text:
         return
     cols = [t for t in INDEXED if t in res["versions"]]
-    ref = "ripgrep" if "ripgrep" in res["versions"] else None
+    refs = [t for t in ("lancet-grep --no-index", "ripgrep") if t in res["versions"]]
     rows = [(c, "rare literal") for c in res["corpora"]]
     if "linux" in res["corpora"]:
         rows.append(("linux", "regex with literal"))
     pat = {q: p for q, p, _ in QUERIES}
     out = [f"Search time after indexing; {res['machine']}; median of {res['runs']} runs ([full results](bench/RESULTS.md), [`bench.py`](bench/bench.py)):", "",
-           "| Query | Tree | " + " | ".join(cols) + (" | ripgrep (no index) |" if ref else " |"),
-           "|---|---|" + "---:|" * (len(cols) + bool(ref))]
+           "| Query | Tree | " + " | ".join(cols + [f"{t.replace(' --no-index', '')} (no index)" for t in refs]) + " |",
+           "|---|---|" + "---:|" * (len(cols) + len(refs))]
     for cname, q in rows:
         row = res["corpora"][cname]["search"][q]
         best = min((row[t] for t in cols if t in row), default=None)
         cells = [("–" if t not in row else (f"**{row[t]:,.1f} ms**" if row[t] == best else f"{row[t]:,.1f} ms")) for t in cols]
-        if ref:
-            cells.append(f"{row[ref]:,.1f} ms" if ref in row else "–")
+        cells += [f"{row[t]:,.1f} ms" if t in row else "–" for t in refs]
         out.append(f"| `{pat[q]}` | {cname} | " + " | ".join(cells) + " |")
     if "linux" in res["corpora"]:
         c = res["corpora"]["linux"]
