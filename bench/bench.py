@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Search speed, index cost and freshness: lancet-grep against grep-style tools
-(ripgrep, ugrep, GNU grep, The Silver Searcher, git grep) and indexed ones
-(xgrep, Google codesearch, zoekt) on pinned open-source checkouts.
+"""lancet-grep against indexed searchers (xgrep, Google codesearch, zoekt) and
+full-scan ones (ripgrep, ugrep, The Silver Searcher, GNU grep, git grep) on
+pinned open-source checkouts: search time, index build and update time, index
+size, and whether results are fresh right after files change.
 
     python3 bench/bench.py                    # clones corpora into bench/corpora
     BENCH_CORPORA=/path python3 bench/bench.py django kubernetes
@@ -46,6 +47,10 @@ QUERIES = [
 
 
 IXDIR = Path(tempfile.gettempdir()) / "lancet-grep-bench-ix"
+INDEXED = ["lancet-grep", "xgrep", "codesearch", "zoekt"]
+SCAN = ["ripgrep", "ugrep", "ag", "GNU grep", "git grep"]
+# Untracked files planted before indexing, deleted and renamed afterwards.
+GONE, MOVED, MOVED_TO, NEW = "lancet_bench_gone.txt", "lancet_bench_moved.txt", "lancet_bench_moved2.txt", "lancet_bench_new.txt"
 
 
 def re2_literal(p):
@@ -72,7 +77,7 @@ def tools(cname):
         # xgrep is smart-case by default; -s makes it case-sensitive like the rest.
         "xgrep": (lambda p, rx: ["xg", "-s", "--no-hints", "-e", p, "."] if rx else ["xg", "-s", "--no-hints", p, "."], ["xg", "init"], {}),
         "codesearch": (lambda p, rx: ["csearch", "-n", p if rx else re2_literal(p)], ["cindex", "-reset", "."], {"CSEARCHINDEX": cs}),
-        "zoekt": (lambda p, rx: ["zoekt", "-index_dir", zk, zoekt_query(p, rx)], ["zoekt-index", "-index", zk, "."], {}),
+        "zoekt": (lambda p, rx: ["zoekt", "-index_dir", zk, zoekt_query(p, rx)], ["zoekt-index", "-index", zk, "-ignore_dirs", ".git,.hg,.svn,.lancet", "."], {}),
         "ugrep": (lambda p, rx: ["ugrep", "-rnI", "--ignore-files", p, "."] if rx else ["ugrep", "-rnI", "--ignore-files", "-F", p, "."], None, {}),
         "ag": (lambda p, rx: ["ag", "--nocolor", "-s", p, "."] if rx else ["ag", "--nocolor", "-s", "-Q", p, "."], None, {}),
         # GNU grep reads ignored and hidden files too: its counts differ.
@@ -150,43 +155,61 @@ def xgrep_index_dir(cwd):
     return None
 
 
-def build_index(name, argv, cwd, env, cname):
-    IXDIR.mkdir(parents=True, exist_ok=True)
-    t0 = time.perf_counter()
-    subprocess.run(argv, cwd=cwd, capture_output=True, check=True, env={**os.environ, **env})
-    secs = time.perf_counter() - t0
-    size = {
+def update_argv(name, ix):
+    """The command a user runs to bring the index up to date."""
+    return [LG, "--index"] if name == "lancet-grep" else ix
+
+
+def index_size(name, cwd, cname):
+    return {
         "lancet-grep": lambda: du(cwd / ".lancet"),
         "xgrep": lambda: du(d) if (d := xgrep_index_dir(cwd)) else None,
         "codesearch": lambda: du(IXDIR / f"{cname}.csearch"),
         "zoekt": lambda: du(IXDIR / f"{cname}.zoekt"),
     }[name]()
-    return secs, size
 
 
-def freshness(name, build, cwd, env):
-    """Edit a tracked file and add a new one right after indexing, then search at
-    once: does the tool see both? Restores the checkout afterwards."""
-    tracked = subprocess.run(["git", "ls-files", "*.py", "*.go", "*.c"], cwd=cwd, capture_output=True, text=True).stdout.split()
+def timed(argv, cwd, env):
+    t0 = time.perf_counter()
+    subprocess.run(argv, cwd=cwd, capture_output=True, check=True, env={**os.environ, **env})
+    return time.perf_counter() - t0
+
+
+def stdout(argv, cwd, env):
+    return subprocess.run(argv, cwd=cwd, capture_output=True, env={**os.environ, **env}).stdout.decode(errors="replace")
+
+
+def freshness(name, build, ix, cwd, env, stamp):
+    """Right after indexing: edit a tracked file, add a file, delete one and rename
+    one, then search at once. Then time the index update. Restores everything."""
+    tracked = subprocess.run(["git", "ls-files", "*.py", "*.go", "*.c", "*.ts", "*.java", "*.rs"],
+                             cwd=cwd, capture_output=True, text=True).stdout.split()
     # Only a file with no local changes: the checkout below must not discard anyone's work.
-    victim = next(cwd / p for p in tracked
+    victim = next(p for p in tracked
                   if subprocess.run(["git", "diff", "--quiet", "--", p], cwd=cwd).returncode == 0)
-    new = cwd / "lancet_grep_bench_new.txt"
-    stamp = f"zq{int(time.time() * 1000)}x"
+    find = lambda token: stdout(build(token, False)[:2] + ["--untracked"] + build(token, False)[2:]
+                                if name == "git grep" else build(token, False), cwd, env)
     try:
-        with open(victim, "a") as f:
+        with open(cwd / victim, "a") as f:
             f.write(f"\n# {stamp}_edit\n")
-        new.write_text(f"{stamp}_new\n")
-        seen = []
-        for token in (f"{stamp}_edit", f"{stamp}_new"):
-            argv = build(token, False)
-            if name == "git grep":
-                argv = argv[:2] + ["--untracked"] + argv[2:]
-            seen.append(lines(argv, cwd, env) > 0)
-        return seen
+        (cwd / NEW).write_text(f"{stamp}_new\n")
+        (cwd / GONE).unlink()
+        (cwd / MOVED).rename(cwd / MOVED_TO)
+        moved = find(f"{stamp}_moved")
+        fresh = {
+            "edit": f"{stamp}_edit" in find(f"{stamp}_edit"),
+            "new": f"{stamp}_new" in find(f"{stamp}_new"),
+            "delete": find(f"{stamp}_gone").strip() == "",
+            "rename": MOVED_TO in moved and MOVED + ":" not in moved,
+        }
+        update = round(timed(update_argv(name, ix), cwd, env), 2) if ix else None
+        return fresh, update
     finally:
-        new.unlink(missing_ok=True)
-        subprocess.run(["git", "checkout", "-q", "--", str(victim.relative_to(cwd))], cwd=cwd)
+        (cwd / NEW).unlink(missing_ok=True)
+        (cwd / GONE).write_text(f"{stamp}_gone\n")
+        if (cwd / MOVED_TO).exists():
+            (cwd / MOVED_TO).rename(cwd / MOVED)
+        subprocess.run(["git", "checkout", "-q", "--", victim], cwd=cwd)
 
 
 def main():
@@ -198,22 +221,37 @@ def main():
         ts = tools(cname)
         for n in ts:
             versions.setdefault(n, version(n))
-        files = int(subprocess.run(["git", "ls-files"], cwd=cwd, capture_output=True, text=True).stdout.count("\n"))
-        c = res["corpora"][cname] = {"files": files, "commit": git_rev(cwd), "index": {}, "search": {}, "matches": {}, "fresh": {}}
-        for tname, (build, ix, env) in ts.items():
-            if ix:
-                print(f"[{cname}] index {tname}", file=sys.stderr)
-                secs, size = build_index(tname, ix, cwd, env, cname)
-                c["index"][tname] = {"seconds": round(secs, 2), "bytes": size}
-        for qname, pat, rx in QUERIES:
-            for tname, (build, _, env) in ts.items():
-                print(f"[{cname}] {qname}: {tname}", file=sys.stderr)
-                argv = build(pat, rx)
-                c["matches"].setdefault(qname, {})[tname] = lines(argv, cwd, env)
-                c["search"].setdefault(qname, {})[tname] = round(hyperfine(argv, cwd, env), 1)
-        for tname, (build, ix, env) in ts.items():
-            c["fresh"][tname] = freshness(tname, build, cwd, env)
-        shutil.rmtree(IXDIR, ignore_errors=True)
+        ls = subprocess.run(["git", "ls-files", "-z"], cwd=cwd, capture_output=True).stdout.split(b"\0")
+        src = sum((cwd / p.decode()).stat().st_size for p in ls if p and (cwd / p.decode()).is_file())
+        c = res["corpora"][cname] = {"files": len([p for p in ls if p]), "source_bytes": src, "commit": git_rev(cwd),
+                                     "index": {}, "search": {}, "matches": {}, "fresh": {}}
+        stamp = f"zq{int(time.time() * 1000)}x"
+        (cwd / GONE).write_text(f"{stamp}_gone\n")
+        (cwd / MOVED).write_text(f"{stamp}_moved\n")
+        time.sleep(2)  # past any tool's racy window: the planted files are settled
+        IXDIR.mkdir(parents=True, exist_ok=True)
+        try:
+            for tname, (build, ix, env) in ts.items():
+                if ix:
+                    print(f"[{cname}] index {tname}", file=sys.stderr)
+                    secs = timed(ix, cwd, env)
+                    c["index"][tname] = {"seconds": round(secs, 2), "bytes": index_size(tname, cwd, cname)}
+            for qname, pat, rx in QUERIES:
+                for tname, (build, _, env) in ts.items():
+                    print(f"[{cname}] {qname}: {tname}", file=sys.stderr)
+                    argv = build(pat, rx)
+                    c["matches"].setdefault(qname, {})[tname] = lines(argv, cwd, env)
+                    c["search"].setdefault(qname, {})[tname] = round(hyperfine(argv, cwd, env), 1)
+            for tname, (build, ix, env) in ts.items():
+                print(f"[{cname}] freshness: {tname}", file=sys.stderr)
+                fresh, update = freshness(tname, build, ix, cwd, env, stamp)
+                c["fresh"][tname] = fresh
+                if ix:
+                    c["index"][tname]["update_seconds"] = update
+        finally:
+            (cwd / GONE).unlink(missing_ok=True)
+            (cwd / MOVED).unlink(missing_ok=True)
+            shutil.rmtree(IXDIR, ignore_errors=True)
     (HERE / "results.json").write_text(json.dumps(res, indent=2) + "\n")
     (HERE / "RESULTS.md").write_text(report(res))
     update_readme(res)
@@ -233,65 +271,93 @@ def machine():
     return f"{where}{cpu or platform.processor()}, {os.cpu_count()} threads, {platform.system()} {platform.release()}"
 
 
+def ms_table(c, cols, label):
+    out = [f"| {label} | " + " | ".join(cols) + " |", "|---|" + "---:|" * len(cols)]
+    for qname, row in c["search"].items():
+        ref = c["matches"][qname].get("ripgrep")
+        best = min((row[t] for t in cols if t in row), default=None)
+        cells = []
+        for t in cols:
+            ms, n = row.get(t), c["matches"][qname].get(t)
+            cell = "–" if ms is None else (f"**{ms:,.1f}**" if ms == best else f"{ms:,.1f}")
+            if ms is not None and ref is not None and n != ref:
+                cell += f" ({n:,})"
+            cells.append(cell)
+        out.append(f"| {qname} | " + " | ".join(cells) + " |")
+    return out
+
+
+FRESH = [("edit", "edited file"), ("new", "new file"), ("delete", "deleted file"), ("rename", "renamed file")]
+
+
 def report(res):
-    ts = list(res["versions"])
     out = ["# Benchmark results", "",
-           f"{res['machine']}. Warm file cache, median of {res['runs']} runs ([hyperfine](https://github.com/sharkdp/hyperfine) `-N --output=pipe`: every tool writes its full output). "
+           f"{res['machine']}. Warm file cache, median of {res['runs']} runs ([hyperfine](https://github.com/sharkdp/hyperfine) `-N --output=pipe`: every tool writes its full output; a tool taking over 3 s per search gets 3 runs). "
            "Generated by [`bench.py`](bench.py).", "",
+           "Indexed searchers answer from an index built beforehand; full-scan ones read the tree on every search. "
+           "Output lines are in parentheses where a tool differs from ripgrep: GNU grep also reads ignored and hidden files, "
+           "codesearch and zoekt index files ripgrep skips and skip some it reads.", "",
            "Versions: " + "; ".join(f"`{v}`" for v in res["versions"].values()), ""]
     for cname, c in res["corpora"].items():
-        out += [f"## {cname} ({c['commit']}, {c['files']:,} files)", "",
-                "Search time in ms (lower is better); output lines in parentheses where a tool differs from ripgrep.", "",
-                "| Query | " + " | ".join(ts) + " |", "|---|" + "---:|" * len(ts)]
-        for qname, row in c["search"].items():
-            ref = c["matches"][qname].get("ripgrep")
-            cells = []
-            for t in ts:
-                ms, n = row.get(t), c["matches"][qname].get(t)
-                cell = "–" if ms is None else f"{ms:,.1f}"
-                if ms is not None and ref is not None and n != ref:
-                    cell += f" ({n:,})"
-                cells.append(cell)
-            out.append(f"| {qname} | " + " | ".join(cells) + " |")
-        out += ["", "| Index | build | size |", "|---|---:|---:|"]
+        ix_cols = [t for t in INDEXED if t in res["versions"]]
+        scan_cols = [t for t in SCAN if t in res["versions"]]
+        out += [f"## {cname} ({c['commit']}, {c['files']:,} files, {c['source_bytes'] / 2**20:,.0f} MiB)", "",
+                "Indexed search, ms:", ""] + ms_table(c, ix_cols, "Query") + [
+                "", "Full scan, no index, ms:", ""] + ms_table(c, scan_cols, "Query") + [
+                "", "| Index | build | update after 4 changes | size | size / source |", "|---|---:|---:|---:|---:|"]
         for t, ix in c["index"].items():
             size = f"{ix['bytes'] / 2**20:,.1f} MiB" if ix["bytes"] else "?"
-            out.append(f"| {t} | {ix['seconds']:.2f} s | {size} |")
-        out += ["", "Right after indexing, an edit to a tracked file and a new file, searched at once:", "",
-                "| Tool | sees the edit | sees the new file |", "|---|:---:|:---:|"]
-        for t, (e, n) in c["fresh"].items():
-            out.append(f"| {t} | {'yes' if e else '**no**'} | {'yes' if n else '**no**'} |")
+            ratio = f"{ix['bytes'] / c['source_bytes']:.2f}×" if ix["bytes"] else "?"
+            upd = f"{ix['update_seconds']:.2f} s" if ix.get("update_seconds") is not None else "–"
+            out.append(f"| {t} | {ix['seconds']:.2f} s | {upd} | {size} | {ratio} |")
+        out += ["", "Freshness: right after indexing, a tracked file is edited, a file added, one deleted and one renamed; then each is searched at once (full-scan tools always pass):", "",
+                "| Tool | " + " | ".join(h for _, h in FRESH) + " |", "|---|" + ":---:|" * len(FRESH)]
+        for t in ix_cols:
+            f = c["fresh"].get(t)
+            if f:
+                out.append(f"| {t} | " + " | ".join("yes" if f[k] else "**stale**" for k, _ in FRESH) + " |")
         out.append("")
     return "\n".join(out)
 
 
 def update_readme(res):
-    """Rewrite the summary table in README.md between the bench markers."""
+    """Rewrite the summary between the bench markers in README.md."""
     readme = HERE.parent / "README.md"
     start, end = "<!-- bench:start -->", "<!-- bench:end -->"
     text = readme.read_text()
     if start not in text or end not in text:
         return
-    cols = [t for t in ("ripgrep", "ugrep", "xgrep", "codesearch", "zoekt", "lancet-grep") if t in res["versions"]]
+    cols = [t for t in INDEXED if t in res["versions"]]
+    ref = "ripgrep" if "ripgrep" in res["versions"] else None
     rows = [(c, "rare literal") for c in res["corpora"]]
     if "linux" in res["corpora"]:
         rows.append(("linux", "regex with literal"))
     pat = {q: p for q, p, _ in QUERIES}
     out = [f"Search time after indexing; {res['machine']}; median of {res['runs']} runs ([full results](bench/RESULTS.md), [`bench.py`](bench/bench.py)):", "",
-           "| Query | Tree | " + " | ".join(cols) + " |", "|---|---|" + "---:|" * len(cols)]
+           "| Query | Tree | " + " | ".join(cols) + (" | ripgrep (no index) |" if ref else " |"),
+           "|---|---|" + "---:|" * (len(cols) + bool(ref))]
     for cname, q in rows:
         row = res["corpora"][cname]["search"][q]
         best = min((row[t] for t in cols if t in row), default=None)
         cells = [("–" if t not in row else (f"**{row[t]:,.1f} ms**" if row[t] == best else f"{row[t]:,.1f} ms")) for t in cols]
+        if ref:
+            cells.append(f"{row[ref]:,.1f} ms" if ref in row else "–")
         out.append(f"| `{pat[q]}` | {cname} | " + " | ".join(cells) + " |")
     if "linux" in res["corpora"]:
-        ix = res["corpora"]["linux"]["index"]
-        out += ["", "Index size on linux: " + ", ".join(
-            f"{t} {v['bytes'] / 2**20:,.0f} MiB" for t, v in ix.items() if v["bytes"]) + "."]
-    stale = sorted({t for x in res["corpora"].values() for t, f in x["fresh"].items() if not all(f)})
-    out += ["", "Every tool found an edit and a new file made right after indexing." if not stale
-            else "Right after indexing, an edit or a new file was missed by: " + ", ".join(stale)
-            + " (they search the index as it was built)."]
+        c = res["corpora"]["linux"]
+        out += ["", "Index on linux (build, update after 4 changes, size): " + "; ".join(
+            f"{t} {v['seconds']:.1f} s, {v['update_seconds']:.1f} s, {v['bytes'] / 2**20:,.0f} MiB"
+            for t, v in c["index"].items() if v["bytes"] and v.get("update_seconds") is not None) + "."]
+    stale = {}
+    for x in res["corpora"].values():
+        for t, f in x["fresh"].items():
+            for k, h in FRESH:
+                if not f[k]:
+                    stale.setdefault(t, set()).add(h)
+    fresh_ok = [t for t in cols if t not in stale]
+    out += ["", "Right after a file was edited, added, deleted or renamed: "
+            + (", ".join(fresh_ok) + " returned current results" if fresh_ok else "no indexed tool returned current results")
+            + ("; " + "; ".join(f"{t} missed the {', '.join(sorted(v))}" for t, v in stale.items()) if stale else "") + "."]
     i, j = text.index(start) + len(start), text.index(end)
     readme.write_text(text[:i] + "\n" + "\n".join(out) + "\n" + text[j:])
 
