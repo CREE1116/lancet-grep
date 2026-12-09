@@ -1,7 +1,8 @@
 name: Bench
 
-# lancet-grep against ripgrep, xgrep, ugrep and git grep on django, kubernetes
-# and Linux. Commits bench/RESULTS.md, bench/results.json and the README table.
+# lancet-grep against ripgrep, ugrep, GNU grep, ag, git grep, xgrep, codesearch
+# and zoekt on seven trees (Python, C, TypeScript, Java, Go, Rust, Linux).
+# Commits bench/RESULTS.md, bench/results.json and the README table.
 on:
   workflow_dispatch:
   push:
@@ -17,7 +18,7 @@ concurrency:
 jobs:
   bench:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -26,7 +27,7 @@ jobs:
         run: cargo build --release --locked
 
       # Latest release of each tool, so the comparison is with what people install.
-      - name: Install ripgrep, xgrep, hyperfine, ugrep
+      - name: Install the tools
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -38,14 +39,17 @@ jobs:
           for f in *.tar.gz; do tar -xzf "$f"; done
           find . -type f \( -name rg -o -name xg -o -name hyperfine \) -exec install -m 0755 {} "$HOME/bin/" \;
           echo "$HOME/bin" >> "$GITHUB_PATH"
-          sudo apt-get update -q && sudo apt-get install -y -q ugrep
+          sudo apt-get update -q && sudo apt-get install -y -q ugrep silversearcher-ag
+          # Indexed searchers, latest module versions.
+          GOBIN="$HOME/bin" go install github.com/google/codesearch/cmd/cindex@latest github.com/google/codesearch/cmd/csearch@latest
+          GOBIN="$HOME/bin" go install github.com/sourcegraph/zoekt/cmd/zoekt-index@latest github.com/sourcegraph/zoekt/cmd/zoekt@latest
 
       - name: Run the benchmark
         env:
           LANCET_GREP: ${{ github.workspace }}/target/release/lancet-grep
           BENCH_CORPORA: ${{ runner.temp }}/corpora
         run: |
-          rg --version | head -1; xg --version; hyperfine --version; ugrep --version | head -1
+          rg --version | head -1; xg --version; hyperfine --version; ugrep --version | head -1; ag --version | head -1
           python3 bench/bench.py
 
       - uses: actions/upload-artifact@v7

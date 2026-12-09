@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Search speed, index cost and freshness: lancet-grep against ripgrep, xgrep,
-ugrep and git grep on pinned open-source checkouts.
+"""Search speed, index cost and freshness: lancet-grep against grep-style tools
+(ripgrep, ugrep, GNU grep, The Silver Searcher, git grep) and indexed ones
+(xgrep, Google codesearch, zoekt) on pinned open-source checkouts.
 
     python3 bench/bench.py                    # clones corpora into bench/corpora
     BENCH_CORPORA=/path python3 bench/bench.py django kubernetes
@@ -10,6 +11,7 @@ runs with its defaults except where noted, on a warm file cache. Writes
 bench/RESULTS.md and bench/results.json.
 """
 import json
+import re
 import os
 import shutil
 import subprocess
@@ -24,9 +26,13 @@ RUNS = int(os.environ.get("BENCH_RUNS", "10"))
 LG = os.environ.get("LANCET_GREP", "lancet-grep")
 
 CORPUS = {
-    "django": ("https://github.com/django/django", "5.1"),
-    "kubernetes": ("https://github.com/kubernetes/kubernetes", "v1.31.0"),
-    "linux": ("https://github.com/torvalds/linux", "v6.12"),
+    "django": ("https://github.com/django/django", "5.1"),               # Python
+    "cpython": ("https://github.com/python/cpython", "v3.13.0"),         # C, Python
+    "vscode": ("https://github.com/microsoft/vscode", "1.95.0"),         # TypeScript
+    "spring": ("https://github.com/spring-projects/spring-framework", "v6.1.14"),  # Java
+    "kubernetes": ("https://github.com/kubernetes/kubernetes", "v1.31.0"),  # Go
+    "rust": ("https://github.com/rust-lang/rust", "1.83.0"),             # Rust
+    "linux": ("https://github.com/torvalds/linux", "v6.12"),             # C
 }
 
 # name, pattern, is_regex. Same queries on every corpus, picked to span rare
@@ -39,22 +45,52 @@ QUERIES = [
 ]
 
 
-def tools():
-    """name -> (argv builder, index build argv or None). Case-sensitive everywhere."""
+IXDIR = Path(tempfile.gettempdir()) / "lancet-grep-bench-ix"
+
+
+def re2_literal(p):
+    """`p` as an RE2 regex matching it literally (Python's re.escape also escapes
+    spaces, which RE2 rejects)."""
+    return re.sub(r"([\\.+*?()|\[\]{}^$])", r"\\\1", p)
+
+
+def zoekt_query(p, rx):
+    # case:yes, and the whole pattern as one quoted regex term (a bare space would
+    # AND two terms). Inside quotes a backslash escapes, so regex backslashes double.
+    term = (p if rx else re2_literal(p)).replace('\\', '\\\\').replace('"', '\\"')
+    return 'case:yes regex:"' + term + '"'
+
+
+def tools(cname):
+    """name -> (argv builder, index build argv or None, env). Case-sensitive everywhere."""
+    cs = str(IXDIR / f"{cname}.csearch")
+    zk = str(IXDIR / f"{cname}.zoekt")
     # Every tool gets an explicit "." so none of them reads an empty stdin instead.
     t = {
-        "lancet-grep": (lambda p, rx: [LG, "-n", p, "."] if rx else [LG, "-n", "-F", p, "."], [LG, "--index", "--rebuild"]),
-        "ripgrep": (lambda p, rx: ["rg", "-n", p, "."] if rx else ["rg", "-n", "-F", p, "."], None),
+        "lancet-grep": (lambda p, rx: [LG, "-n", p, "."] if rx else [LG, "-n", "-F", p, "."], [LG, "--index", "--rebuild"], {}),
+        "ripgrep": (lambda p, rx: ["rg", "-n", p, "."] if rx else ["rg", "-n", "-F", p, "."], None, {}),
         # xgrep is smart-case by default; -s makes it case-sensitive like the rest.
-        "xgrep": (lambda p, rx: ["xg", "-s", "--no-hints", "-e", p, "."] if rx else ["xg", "-s", "--no-hints", p, "."], ["xg", "init"]),
-        "ugrep": (lambda p, rx: ["ugrep", "-rnI", "--ignore-files", p, "."] if rx else ["ugrep", "-rnI", "--ignore-files", "-F", p, "."], None),
-        "git grep": (lambda p, rx: ["git", "grep", "-n", "-E", p, "--", "."] if rx else ["git", "grep", "-n", "-F", p, "--", "."], None),
+        "xgrep": (lambda p, rx: ["xg", "-s", "--no-hints", "-e", p, "."] if rx else ["xg", "-s", "--no-hints", p, "."], ["xg", "init"], {}),
+        "codesearch": (lambda p, rx: ["csearch", "-n", p if rx else re2_literal(p)], ["cindex", "-reset", "."], {"CSEARCHINDEX": cs}),
+        "zoekt": (lambda p, rx: ["zoekt", "-index_dir", zk, zoekt_query(p, rx)], ["zoekt-index", "-index", zk, "."], {}),
+        "ugrep": (lambda p, rx: ["ugrep", "-rnI", "--ignore-files", p, "."] if rx else ["ugrep", "-rnI", "--ignore-files", "-F", p, "."], None, {}),
+        "ag": (lambda p, rx: ["ag", "--nocolor", "-s", p, "."] if rx else ["ag", "--nocolor", "-s", "-Q", p, "."], None, {}),
+        # GNU grep reads ignored and hidden files too: its counts differ.
+        "GNU grep": (lambda p, rx: ["grep", "-rnIE", "--exclude-dir=.git", "--exclude-dir=.lancet", p, "."] if rx else ["grep", "-rnIF", "--exclude-dir=.git", "--exclude-dir=.lancet", p, "."], None, {}),
+        "git grep": (lambda p, rx: ["git", "grep", "-n", "-E", p, "--", "."] if rx else ["git", "grep", "-n", "-F", p, "--", "."], None, {}),
     }
-    return {k: v for k, v in t.items() if shutil.which(v[0]("x", False)[0])}
+    return {k: v for k, v in t.items() if shutil.which(v[0]("x", False)[0])
+            and (v[1] is None or shutil.which(v[1][0]))}
 
 
 def version(name):
-    exe = {"lancet-grep": LG, "ripgrep": "rg", "xgrep": "xg", "ugrep": "ugrep", "git grep": "git"}[name]
+    exe = {"lancet-grep": LG, "ripgrep": "rg", "xgrep": "xg", "ugrep": "ugrep", "git grep": "git",
+           "ag": "ag", "GNU grep": "grep", "codesearch": None, "zoekt": None}[name]
+    if exe is None:  # no --version: the Go module version installed
+        bin_ = shutil.which({"codesearch": "csearch", "zoekt": "zoekt"}[name])
+        out = subprocess.run(["go", "version", "-m", bin_], capture_output=True, text=True).stdout
+        mod = next((l.split()[1:3] for l in out.splitlines() if l.strip().startswith("mod")), None)
+        return f"{name} {mod[1]}" if mod else name
     out = subprocess.run([exe, "--version"], capture_output=True, text=True).stdout
     return out.splitlines()[0] if out else "?"
 
@@ -68,19 +104,24 @@ def corpus(name):
     return path
 
 
-def lines(argv, cwd):
-    r = subprocess.run(argv, cwd=cwd, capture_output=True)
+def lines(argv, cwd, env=None):
+    r = subprocess.run(argv, cwd=cwd, capture_output=True, env={**os.environ, **(env or {})})
     return r.stdout.count(b"\n")
 
 
-def hyperfine(argv, cwd):
+def hyperfine(argv, cwd, env=None):
+    env = {**os.environ, **(env or {})}
+    # A tool that takes seconds per search (git grep on a regex) gets 3 runs, not RUNS.
+    t0 = time.perf_counter()
+    subprocess.run(argv, cwd=cwd, capture_output=True, env=env)
+    runs, warm = (3, 0) if time.perf_counter() - t0 > 3 else (RUNS, 2)
     with tempfile.NamedTemporaryFile(suffix=".json") as f:
         cmd = " ".join(shlex_quote(a) for a in argv)
         subprocess.run(
             # --output=pipe: some tools (ugrep, GNU grep) stop at the first match when
             # stdout is /dev/null, which is hyperfine's default.
-            ["hyperfine", "-N", "-i", "--output=pipe", "-w", "2", "-r", str(RUNS), "--export-json", f.name, cmd],
-            cwd=cwd, capture_output=True, check=True,
+            ["hyperfine", "-N", "-i", "--output=pipe", "-w", str(warm), "-r", str(runs), "--export-json", f.name, cmd],
+            cwd=cwd, capture_output=True, check=True, env=env,
         )
         r = json.load(open(f.name))["results"][0]
         # hyperfine 1.x keeps "median" at the top; 2.x moves it under summary.
@@ -94,7 +135,10 @@ def shlex_quote(s):
 
 
 def du(path):
-    return sum(f.stat().st_size for f in Path(path).rglob("*") if f.is_file())
+    path = Path(path)
+    if path.is_file():
+        return path.stat().st_size
+    return sum(f.stat().st_size for f in path.rglob("*") if f.is_file())
 
 
 def xgrep_index_dir(cwd):
@@ -106,15 +150,21 @@ def xgrep_index_dir(cwd):
     return None
 
 
-def build_index(name, argv, cwd):
+def build_index(name, argv, cwd, env, cname):
+    IXDIR.mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
-    subprocess.run(argv, cwd=cwd, capture_output=True, check=True)
+    subprocess.run(argv, cwd=cwd, capture_output=True, check=True, env={**os.environ, **env})
     secs = time.perf_counter() - t0
-    size = du(cwd / ".lancet") if name == "lancet-grep" else (du(d) if (d := xgrep_index_dir(cwd)) else None)
+    size = {
+        "lancet-grep": lambda: du(cwd / ".lancet"),
+        "xgrep": lambda: du(d) if (d := xgrep_index_dir(cwd)) else None,
+        "codesearch": lambda: du(IXDIR / f"{cname}.csearch"),
+        "zoekt": lambda: du(IXDIR / f"{cname}.zoekt"),
+    }[name]()
     return secs, size
 
 
-def freshness(name, build, cwd):
+def freshness(name, build, cwd, env):
     """Edit a tracked file and add a new one right after indexing, then search at
     once: does the tool see both? Restores the checkout afterwards."""
     tracked = subprocess.run(["git", "ls-files", "*.py", "*.go", "*.c"], cwd=cwd, capture_output=True, text=True).stdout.split()
@@ -132,7 +182,7 @@ def freshness(name, build, cwd):
             argv = build(token, False)
             if name == "git grep":
                 argv = argv[:2] + ["--untracked"] + argv[2:]
-            seen.append(lines(argv, cwd) > 0)
+            seen.append(lines(argv, cwd, env) > 0)
         return seen
     finally:
         new.unlink(missing_ok=True)
@@ -141,25 +191,29 @@ def freshness(name, build, cwd):
 
 def main():
     names = sys.argv[1:] or list(CORPUS)
-    ts = tools()
-    res = {"machine": machine(), "versions": {n: version(n) for n in ts}, "runs": RUNS, "corpora": {}}
+    versions = {}
+    res = {"machine": machine(), "versions": versions, "runs": RUNS, "corpora": {}}
     for cname in names:
         cwd = corpus(cname)
+        ts = tools(cname)
+        for n in ts:
+            versions.setdefault(n, version(n))
         files = int(subprocess.run(["git", "ls-files"], cwd=cwd, capture_output=True, text=True).stdout.count("\n"))
         c = res["corpora"][cname] = {"files": files, "commit": git_rev(cwd), "index": {}, "search": {}, "matches": {}, "fresh": {}}
-        for tname, (build, ix) in ts.items():
+        for tname, (build, ix, env) in ts.items():
             if ix:
                 print(f"[{cname}] index {tname}", file=sys.stderr)
-                secs, size = build_index(tname, ix, cwd)
+                secs, size = build_index(tname, ix, cwd, env, cname)
                 c["index"][tname] = {"seconds": round(secs, 2), "bytes": size}
         for qname, pat, rx in QUERIES:
-            for tname, (build, _) in ts.items():
+            for tname, (build, _, env) in ts.items():
                 print(f"[{cname}] {qname}: {tname}", file=sys.stderr)
                 argv = build(pat, rx)
-                c["matches"].setdefault(qname, {})[tname] = lines(argv, cwd)
-                c["search"].setdefault(qname, {})[tname] = round(hyperfine(argv, cwd), 1)
-        for tname, (build, ix) in ts.items():
-            c["fresh"][tname] = freshness(tname, build, cwd)
+                c["matches"].setdefault(qname, {})[tname] = lines(argv, cwd, env)
+                c["search"].setdefault(qname, {})[tname] = round(hyperfine(argv, cwd, env), 1)
+        for tname, (build, ix, env) in ts.items():
+            c["fresh"][tname] = freshness(tname, build, cwd, env)
+        shutil.rmtree(IXDIR, ignore_errors=True)
     (HERE / "results.json").write_text(json.dumps(res, indent=2) + "\n")
     (HERE / "RESULTS.md").write_text(report(res))
     update_readme(res)
@@ -218,7 +272,7 @@ def update_readme(res):
     text = readme.read_text()
     if start not in text or end not in text:
         return
-    cols = [t for t in ("ripgrep", "xgrep", "lancet-grep") if t in res["versions"]]
+    cols = [t for t in ("ripgrep", "ugrep", "xgrep", "codesearch", "zoekt", "lancet-grep") if t in res["versions"]]
     rows = [(c, "rare literal") for c in res["corpora"]]
     if "linux" in res["corpora"]:
         rows.append(("linux", "regex with literal"))
@@ -230,14 +284,14 @@ def update_readme(res):
         best = min((row[t] for t in cols if t in row), default=None)
         cells = [("–" if t not in row else (f"**{row[t]:,.1f} ms**" if row[t] == best else f"{row[t]:,.1f} ms")) for t in cols]
         out.append(f"| `{pat[q]}` | {cname} | " + " | ".join(cells) + " |")
-    sizes = [(c, x) for c, x in res["corpora"].items() if {"lancet-grep", "xgrep"} <= set(x["index"])]
-    if sizes:
-        c, x = sizes[-1]
-        mib = lambda t: x["index"][t]["bytes"] / 2**20
-        out += ["", f"Index size on {c}: lancet-grep {mib('lancet-grep'):,.0f} MiB, xgrep {mib('xgrep'):,.0f} MiB."]
+    if "linux" in res["corpora"]:
+        ix = res["corpora"]["linux"]["index"]
+        out += ["", "Index size on linux: " + ", ".join(
+            f"{t} {v['bytes'] / 2**20:,.0f} MiB" for t, v in ix.items() if v["bytes"]) + "."]
     stale = sorted({t for x in res["corpora"].values() for t, f in x["fresh"].items() if not all(f)})
     out += ["", "Every tool found an edit and a new file made right after indexing." if not stale
-            else "Right after indexing, an edit or a new file was missed by: " + ", ".join(stale) + "."]
+            else "Right after indexing, an edit or a new file was missed by: " + ", ".join(stale)
+            + " (they search the index as it was built)."]
     i, j = text.index(start) + len(start), text.index(end)
     readme.write_text(text[:i] + "\n" + "\n".join(out) + "\n" + text[j:])
 
