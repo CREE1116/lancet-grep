@@ -204,7 +204,13 @@ def freshness(name, build, ix, cwd, env, stamp):
             "delete": find(f"{stamp}_gone").strip() == "",
             "rename": MOVED_TO in moved and MOVED + ":" not in moved,
         }
-        update = round(timed(update_argv(name, ix), cwd, env), 2) if ix else None
+        update = None
+        if ix:
+            try:
+                update = round(timed(update_argv(name, ix), cwd, env), 2)
+            except subprocess.CalledProcessError as e:
+                # Reported as "–", with the tool's own message in the log.
+                print(f"{name}: update failed ({e.returncode}): {e.stderr.decode(errors='replace')[:500]}", file=sys.stderr)
         return fresh, update
     finally:
         (cwd / NEW).unlink(missing_ok=True)
@@ -347,8 +353,8 @@ def update_readme(res):
     if "linux" in res["corpora"]:
         c = res["corpora"]["linux"]
         out += ["", "Index on linux (build, update after 4 changes, size): " + "; ".join(
-            f"{t} {v['seconds']:.1f} s, {v['update_seconds']:.1f} s, {v['bytes'] / 2**20:,.0f} MiB"
-            for t, v in c["index"].items() if v["bytes"] and v.get("update_seconds") is not None) + "."]
+            f"{t} {v['seconds']:.1f} s, " + (f"{v['update_seconds']:.1f} s" if v.get("update_seconds") is not None else "–")
+            + f", {v['bytes'] / 2**20:,.0f} MiB" for t, v in c["index"].items() if v["bytes"]) + "."]
     stale = {}
     for x in res["corpora"].values():
         for t, f in x["fresh"].items():
