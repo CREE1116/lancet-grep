@@ -17,20 +17,20 @@ Same flags, same output, same exit codes as `rg`. Build an index once and repeat
 <!-- bench:start -->
 Search time after indexing; GitHub Actions `ubuntu-latest`, AMD EPYC 7763 64-Core Processor, 4 threads, Linux 7.0.0-1020-azure; median of 10 runs ([full results](bench/RESULTS.md), [`bench.py`](bench/bench.py)):
 
-| Query | Tree | lancet-grep | xgrep | codesearch | zoekt | lancet-grep (no index) | ripgrep (no index) |
-|---|---|---:|---:|---:|---:|---:|---:|
-| `unexpected EOF` | django | 12.3 ms | 11.0 ms | **1.7 ms** | 42.1 ms | 41.6 ms | 55.5 ms |
-| `unexpected EOF` | cpython | 10.9 ms | 8.5 ms | **5.5 ms** | 42.5 ms | 43.4 ms | 27.9 ms |
-| `unexpected EOF` | vscode | 11.9 ms | 12.4 ms | **2.0 ms** | 43.4 ms | 57.5 ms | 51.4 ms |
-| `unexpected EOF` | spring | 14.9 ms | 16.3 ms | **1.7 ms** | 38.5 ms | 49.7 ms | 55.9 ms |
-| `unexpected EOF` | kubernetes | 41.6 ms | 32.6 ms | **6.7 ms** | 48.4 ms | 149.2 ms | 139.0 ms |
-| `unexpected EOF` | rust | 43.9 ms | 47.1 ms | **2.9 ms** | 46.4 ms | 208.4 ms | 165.8 ms |
-| `unexpected EOF` | linux | 76.7 ms | 70.2 ms | **17.6 ms** | 81.2 ms | 542.2 ms | 346.7 ms |
-| `[A-Za-z0-9_]+_lock\(` | linux | 155.9 ms | **152.1 ms** | 1,291.6 ms | 6,897.9 ms | 569.9 ms | 383.8 ms |
+| Query | Tree | lancet-grep | lancet-grep --trust-index | xgrep | codesearch | zoekt | lancet-grep (no index) | ripgrep (no index) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `unexpected EOF` | django | 12.1 ms | **1.7 ms** | 10.6 ms | 1.9 ms | 42.2 ms | 45.7 ms | 54.2 ms |
+| `unexpected EOF` | cpython | 10.8 ms | **4.0 ms** | 8.0 ms | 5.5 ms | 44.0 ms | 43.5 ms | 28.1 ms |
+| `unexpected EOF` | vscode | 11.9 ms | **1.7 ms** | 12.5 ms | 2.1 ms | 43.8 ms | 56.8 ms | 51.9 ms |
+| `unexpected EOF` | spring | 14.5 ms | **1.7 ms** | 16.7 ms | **1.7 ms** | 40.3 ms | 49.9 ms | 56.6 ms |
+| `unexpected EOF` | kubernetes | 40.4 ms | 12.9 ms | 32.7 ms | **6.5 ms** | 48.4 ms | 148.0 ms | 138.6 ms |
+| `unexpected EOF` | rust | 43.4 ms | **2.3 ms** | 46.1 ms | 2.9 ms | 46.4 ms | 182.6 ms | 164.1 ms |
+| `unexpected EOF` | linux | 75.3 ms | **5.4 ms** | 69.8 ms | 17.2 ms | 81.3 ms | 539.1 ms | 343.4 ms |
+| `[A-Za-z0-9_]+_lock\(` | linux | 155.4 ms | **86.0 ms** | 154.8 ms | 1,278.7 ms | 6,925.4 ms | 572.0 ms | 385.0 ms |
 
-Index on linux (build, update after 4 changes, size): lancet-grep 7.5 s, 1.7 s, 186 MiB; xgrep 6.8 s, –, 541 MiB; codesearch 12.1 s, 11.5 s, 155 MiB; zoekt 166.1 s, 166.2 s, 2,908 MiB.
+Index on linux (build, update after 4 changes, size): lancet-grep 7.3 s, 1.7 s, 186 MiB; xgrep 7.5 s, 0.3 s, 541 MiB; codesearch 11.4 s, 11.4 s, 155 MiB; zoekt 163.5 s, 165.1 s, 2,908 MiB.
 
-Right after a file was edited, added, deleted or renamed: no indexed tool returned current results; codesearch missed the edited file, new file, renamed file; zoekt missed the deleted file, edited file, new file, renamed file; ag missed the edited file, renamed file; lancet-grep missed the edited file; lancet-grep --no-index missed the edited file; ripgrep missed the edited file; xgrep missed the edited file; ugrep missed the edited file.
+Right after a file was edited, added, deleted or renamed: lancet-grep, xgrep returned current results; lancet-grep --trust-index missed the edited file, new file, renamed file; codesearch missed the edited file, new file, renamed file; zoekt missed the deleted file, edited file, new file, renamed file; ag missed the renamed file.
 <!-- bench:end -->
 
 lancet-grep is a 4.2 MB binary; ripgrep's is 6.3 MB.
