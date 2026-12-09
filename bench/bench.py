@@ -111,8 +111,18 @@ def corpus(name):
     return path
 
 
+# A search slower than this is stopped and reported as "> 60 s" (glibc's regex
+# engine behind git grep can take many minutes on a large tree).
+SEARCH_LIMIT = 60
+
+
 def lines(argv, cwd, env=None):
-    r = subprocess.run(argv, cwd=cwd, capture_output=True, env={**os.environ, **(env or {})})
+    """Matching lines, or None if the search ran past SEARCH_LIMIT."""
+    try:
+        r = subprocess.run(argv, cwd=cwd, capture_output=True, env={**os.environ, **(env or {})},
+                           timeout=SEARCH_LIMIT)
+    except subprocess.TimeoutExpired:
+        return None
     return r.stdout.count(b"\n")
 
 
@@ -248,7 +258,11 @@ def main():
                 for tname, (build, _, env) in ts.items():
                     print(f"[{cname}] {qname}: {tname}", file=sys.stderr)
                     argv = build(pat, rx)
-                    c["matches"].setdefault(qname, {})[tname] = lines(argv, cwd, env)
+                    n = lines(argv, cwd, env)
+                    if n is None:
+                        c.setdefault("timeouts", {}).setdefault(qname, []).append(tname)
+                        continue
+                    c["matches"].setdefault(qname, {})[tname] = n
                     c["search"].setdefault(qname, {})[tname] = round(hyperfine(argv, cwd, env), 1)
             for tname, (build, ix, env) in ts.items():
                 print(f"[{cname}] freshness: {tname}", file=sys.stderr)
@@ -279,6 +293,10 @@ def machine():
     return f"{where}{cpu or platform.processor()}, {os.cpu_count()} threads, {platform.system()} {platform.release()}"
 
 
+def tname_timed_out(c, qname, tname):
+    return tname in c.get("timeouts", {}).get(qname, [])
+
+
 def ms_table(c, cols, label):
     out = [f"| {label} | " + " | ".join(cols) + " |", "|---|" + "---:|" * len(cols)]
     for qname, row in c["search"].items():
@@ -287,7 +305,8 @@ def ms_table(c, cols, label):
         cells = []
         for t in cols:
             ms, n = row.get(t), c["matches"][qname].get(t)
-            cell = "–" if ms is None else (f"**{ms:,.1f}**" if ms == best else f"{ms:,.1f}")
+            slow = tname_timed_out(c, qname, t)
+            cell = f"> {SEARCH_LIMIT} s" if slow else "–" if ms is None else (f"**{ms:,.1f}**" if ms == best else f"{ms:,.1f}")
             if ms is not None and ref is not None and n != ref:
                 cell += f" ({n:,})"
             cells.append(cell)
