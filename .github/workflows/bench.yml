@@ -59,9 +59,13 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # On top of the latest main: another run may have committed results meanwhile.
+          # The table is regenerated from results.json, so this run's files win.
+          mkdir -p /tmp/out && cp bench/RESULTS.md bench/results.json /tmp/out/
+          git fetch -q origin main && git checkout -q -B results origin/main
+          cp /tmp/out/RESULTS.md /tmp/out/results.json bench/
+          python3 -c 'import json,sys; sys.path.insert(0,"bench"); import bench; bench.update_readme(json.load(open("bench/results.json")))'
           git add bench/RESULTS.md bench/results.json README.md
           if git diff --cached --quiet; then exit 0; fi
           git commit -q -m "bench: results from GitHub Actions"
-          git fetch -q origin main
-          git rebase -q origin/main
           git push -q origin HEAD:main
